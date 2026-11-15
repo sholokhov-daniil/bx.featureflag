@@ -3,12 +3,12 @@
 namespace Sholokhov\Featureflag;
 
 use Sholokhov\Featureflag\Infrastructure\Logger\LegacyLogger;
+use Sholokhov\FeatureFlag\Infrastructure\Result\StaticFailureResultTrait;
 use Throwable;
 use RuntimeException;
 
 use Sholokhov\Featureflag\DTO\FeatureFlagPayload;
 
-use Bitrix\Main\Error;
 use Bitrix\Main\Result;
 use Bitrix\Main\ORM\Data\AddResult;
 use Bitrix\Main\ObjectNotFoundException;
@@ -28,6 +28,8 @@ use Psr\Container\NotFoundExceptionInterface;
  */
 final class Feature
 {
+    use StaticFailureResultTrait;
+
     /**
      * Проверяет, активна ли фича
      *
@@ -156,12 +158,6 @@ final class Feature
     public static function enabled(string $code): Result
     {
         try {
-            $features = self::getByCode($code);
-
-            if (!$features) {
-                return self::errorResult('Фича не найдена');
-            }
-
             return ServiceProvider::getActionFactory()
                 ->createFeatureToggle()
                 ->execute($code, true);
@@ -199,19 +195,20 @@ final class Feature
     /**
      * Удаление фичи
      *
-     * @param string $code
+     * @param string $code Символьный код фичи
      *
      * @return Result
      */
     public static function unRegister(string $code): Result
     {
-        $features = self::getByCode($code);
-
-        if (!$features) {
-            return new Result;
+        try {
+            return ServiceProvider::getActionFactory()
+                ->createFeatureDelete()
+                ->execute($code);
+        } catch (Throwable $e) {
+            LegacyLogger::write("Failure delete feature '$code': {$e->getMessage()}");
+            return self::errorResult("Ошибка удаления фичи");
         }
-
-        return $features->delete();
     }
 
     /**
@@ -234,18 +231,5 @@ final class Feature
         }
 
         return $flag;
-    }
-
-    /**
-     * Создает результат с ошибкой
-     *
-     * @param string     $message
-     * @param string|int $code
-     *
-     * @return Result
-     */
-    private static function errorResult(string $message, string|int $code = 0): Result
-    {
-        return new Result()->addError(new Error($message, $code));
     }
 }

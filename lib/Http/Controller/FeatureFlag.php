@@ -219,17 +219,23 @@ final class FeatureFlag extends Controller
     /**
      * Удаляет фича-флаг.
      *
-     * @todo Переработать
-     * @param string                           $code
+     * @param FeatureInterface                 $feature
      * @param AdminFeatureFlagServiceInterface $service
      *
-     * @return array<string, mixed>|null
+     * @return void
      */
-    public function deleteAction(string $code, AdminFeatureFlagServiceInterface $service): ?array
+    public function deleteAction(FeatureInterface $feature, AdminFeatureFlagServiceInterface $service): void
     {
-        return $this->resolveServiceResult(
-            $service->delete($code),
-        );
+        try {
+            $result = $service->delete($feature->getCode());
+
+            if (!$result->isSuccess()) {
+                $this->addErrors($result->getErrors());
+            }
+        } catch (Throwable $exception) {
+            LegacyLogger::write($exception);
+            $this->addError(new Error('Ошибка удаления фичи'));
+        }
     }
 
     /**

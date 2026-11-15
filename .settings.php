@@ -14,6 +14,7 @@ use Sholokhov\Featureflag\Repository\FeatureRepository;
 use Sholokhov\Featureflag\Repository\FeatureRepositoryInterface;
 use Sholokhov\Featureflag\Service\AdminFeatureFlagService;
 use Sholokhov\Featureflag\Service\AdminFeatureFlagServiceInterface;
+use Sholokhov\Featureflag\ServiceProvider;
 use Sholokhov\Featureflag\Strategies\IpListStrategy;
 use Sholokhov\Featureflag\Strategies\IpRangeStrategy;
 use Sholokhov\Featureflag\Strategies\SiteIdStrategy;
@@ -77,8 +78,13 @@ return [
             ],
             ActionFactory::FEATURE_TOGGLE_SERVICE_ID => [
                 'constructor' => static fn() => new UseCase\SetFeatureFlagEnabled(
-                    repository: \Sholokhov\Featureflag\ServiceProvider::getFeatureRepository()
+                    repository: ServiceProvider::getFeatureRepository()
                 ),
+            ],
+            ActionFactory::FEATURE_DELETE_SERVICE_ID => [
+                'constructor' => static fn() => new UseCase\DeleteFeatureFlag(
+                    repository: ServiceProvider::getFeatureRepository()
+                )
             ],
             'sholokhov.action.factory' => [
                 'className' => ActionFactory::class,

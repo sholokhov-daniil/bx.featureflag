@@ -174,22 +174,14 @@ final class AdminFeatureFlagService implements AdminFeatureFlagServiceInterface
      */
     public function delete(string $code): Result
     {
-        $result = new Result();
-        $code = $this->normalizeCode($code);
+        $result = Feature::unRegister($code);
 
-        if (!$this->validateCode($result, $code)) {
+        if (!$result->isSuccess()) {
+            $this->errorMapper->appendErrors($result, $result);
             return $result;
         }
 
-        $deleteResult = Feature::unRegister($code);
-        if (!$deleteResult->isSuccess()) {
-            $this->errorMapper->appendErrors($result, $deleteResult);
-            return $result;
-        }
-
-        return $result->setData([
-            'code' => $code,
-        ]);
+        return $result;
     }
 
     /**
