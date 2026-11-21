@@ -8,7 +8,6 @@ use Sholokhov\Featureflag\Http\Request\Normalizer\EnabledValueNormalizer;
 use Bitrix\Main\Result;
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Validation\Rule\Min;
-use Bitrix\Main\Validation\Rule\InArray;
 use Bitrix\Main\Validation\Rule\Length;
 use Bitrix\Main\Validation\Rule\NotEmpty;
 use Bitrix\Main\Validation\Rule\RegExp;

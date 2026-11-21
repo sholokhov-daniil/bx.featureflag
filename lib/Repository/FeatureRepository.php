@@ -6,8 +6,8 @@ use Throwable;
 
 use Sholokhov\Featureflag\DTO\FeatureFlagPayload;
 use Sholokhov\Featureflag\ServiceProvider;
-use Sholokhov\Featureflag\FeatureInterface;
 use Sholokhov\Featureflag\ORM\FeatureTable;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 use Bitrix\Main\Error;
 use Bitrix\Main\Type\Date;
@@ -26,7 +26,9 @@ use Bitrix\Main\DB\DuplicateEntryException;
  * к базе данных при каждой проверке активности фичи.
  *
  * При первом обращении загружает все флаги из ORM-таблицы {@see FeatureTable}
- * и преобразует их в доменные объекты {@see FeatureInterface}.
+ * и преобразует их в доменные объекты.
+ *
+ * @deprecated Удалить
  */
 class FeatureRepository implements FeatureRepositoryInterface
 {
@@ -35,7 +37,7 @@ class FeatureRepository implements FeatureRepositoryInterface
      *
      * Ключ массива — символьный код фичи.
      *
-     * @var array<string, FeatureInterface>
+     * @var array<string, FeatureFlag>
      */
     private array $cache = [];
 
@@ -59,9 +61,9 @@ class FeatureRepository implements FeatureRepositoryInterface
      *
      * @param string $code Символьный код фичи
      *
-     * @return FeatureInterface|null Объект флага или null, если флаг не найден
+     * @return FeatureFlag|null Объект флага или null, если флаг не найден
      */
-    public function findByCode(string $code): ?FeatureInterface
+    public function findByCode(string $code): ?FeatureFlag
     {
         if (!$this->loaded) {
             $this->load();
@@ -185,7 +187,7 @@ class FeatureRepository implements FeatureRepositoryInterface
 
             while ($entity = $iterator->fetchObject()) {
                 $flag = $factory->createFromEntity($entity);
-                $this->cache[$flag->getCode()] = $flag;
+                $this->cache[$flag->code] = $flag;
             }
 
             $this->loaded = true;

@@ -45,7 +45,7 @@ final readonly class SetFeatureFlagEnabled
             );
         }
 
-        $enabled ? $flag->enable() : $flag->disable();
+        $flag->enabled = $enabled;
 
         return $this->repository->update($flag);
     }

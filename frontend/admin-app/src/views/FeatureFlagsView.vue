@@ -146,6 +146,7 @@ async function loadFlags(): Promise<void> {
 
   try {
     const response = await runAdminAction<{ items: FeatureFlagItem[] }>(actions.list)
+    console.log(response, "API")
     flags.value = response.items ?? []
   } catch (error) {
     listError.value = extractErrorText(error, genericErrorMessage())
@@ -211,9 +212,11 @@ async function openEditModal(code: string): Promise<void> {
   isModalOpen.value = true
 
   try {
-    const response = await runAdminAction<{ flag: FeatureFlagItem }>(actions.get, { code })
-    hydrateForm(response.flag)
+    const feature = await runAdminAction<FeatureFlagItem>(actions.get, { code })
+    console.log(feature);
+    hydrateForm(feature)
   } catch (error) {
+    console.log(error);
     isModalOpen.value = false
     showNotice('error', extractErrorText(error, genericErrorMessage()))
   } finally {
@@ -260,16 +263,16 @@ async function submitForm(): Promise<void> {
   const action = isEditMode.value ? actions.update : actions.create
 
   try {
-    const response = await runAdminAction<{ flag: FeatureFlagItem }>(action, payload)
+    const feature = await runAdminAction<FeatureFlagItem>(action, payload)
 
     if (isEditMode.value) {
-      replaceFlag(response.flag)
-      hydrateForm(response.flag)
+      replaceFlag(feature)
+      hydrateForm(feature)
       formNotice.value = { type: 'success', text: Loc('SHOLOKHOV_FEATUREFLAG_TAGS_MSG_UPDATED') }
     } else {
-      flags.value = [response.flag, ...flags.value]
+      flags.value = [feature, ...flags.value]
       modalMode.value = 'edit'
-      hydrateForm(response.flag)
+      hydrateForm(feature)
       formNotice.value = { type: 'success', text: Loc('SHOLOKHOV_FEATUREFLAG_TAGS_MSG_ADDED') }
     }
 

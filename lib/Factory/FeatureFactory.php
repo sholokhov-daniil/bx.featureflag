@@ -3,7 +3,6 @@
 namespace Sholokhov\Featureflag\Factory;
 
 use Sholokhov\Featureflag\Feature;
-use Sholokhov\Featureflag\FeatureInterface;
 use Sholokhov\Featureflag\FeatureFlag;
 use Sholokhov\Featureflag\ORM\FeatureTable;
 use Sholokhov\Featureflag\RuleInterface;
@@ -20,8 +19,9 @@ use Psr\Container\NotFoundExceptionInterface;
 /**
  * Фабрика создания объектов фича-флагов
  *
- * Преобразует ORM-сущность Bitrix (HL-блок / таблица) в доменный объект {@see FeatureInterface}.
+ * Преобразует ORM-сущность Bitrix (HL-блок / таблица) в доменный объект
  * Также обогащает флаг набором правил, зарегистрированных в системе.
+ * @deprecated
  */
 class FeatureFactory implements FeatureFactoryInterface
 {
@@ -33,7 +33,7 @@ class FeatureFactory implements FeatureFactoryInterface
      *
      * @param EntityObject $entity ORM-сущность Bitrix
      *
-     * @return FeatureInterface Экземпляр фича-флага
+     * @return FeatureFlag Экземпляр фича-флага
      *
      * @throws NotFoundExceptionInterface Если не удалось получить зависимости из контейнера
      * @throws ObjectNotFoundException    Если реестр правил не найден
@@ -41,7 +41,7 @@ class FeatureFactory implements FeatureFactoryInterface
      * @throws SystemException            При ошибках ORM/ядра Bitrix
      *
      */
-    public function createFromEntity(EntityObject $entity): FeatureInterface
+    public function createFromEntity(EntityObject $entity): FeatureFlag
     {
         $code = (string)$entity->get(FeatureTable::FIELD_CODE);
 

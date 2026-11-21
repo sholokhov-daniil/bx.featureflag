@@ -4,14 +4,23 @@ declare(strict_types=1);
 
 namespace Sholokhov\FeatureFlag\Infrastructure\Repository;
 
+use Bitrix\Main\Error;
+use Bitrix\Main\ORM\Data\DataManager;
+use Bitrix\Main\ORM\Query\Query;
 use Exception;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
+use Sholokhov\Featureflag\Domain\Repository\Criteria\FeatureFlagCriteria;
+use Sholokhov\Featureflag\Domain\Repository\Criteria\FeatureFlagSort;
+use Sholokhov\Featureflag\Infrastructure\Query\FeatureFlagQueryBuilder;
+use Sholokhov\FeatureFlag\Infrastructure\Result\FeatureResult;
 use Throwable;
 
+use Sholokhov\Featureflag\ORM\FeatureTable;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
-use Sholokhov\Featureflag\FeatureInterface;
 use Sholokhov\FeatureFlag\Infrastructure\Result\FailureResultTrait;
 use Sholokhov\Featureflag\Infrastructure\Persistence\FeatureFlagMapper;
-use Sholokhov\Featureflag\ORM\FeatureTable;
 
 use Bitrix\Main\Result;
 use Bitrix\Main\SystemException;
@@ -21,15 +30,65 @@ use Bitrix\Main\DB\DuplicateEntryException;
 
 /**
  * Определяет операции получения, сохранения и удаления доменных сущностей фича-флагов
+ *
+ * @final
  */
-final readonly class FeatureFlagRepository implements FeatureFlagRepositoryInterface
+final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, LoggerAwareInterface
 {
-    use FailureResultTrait;
+    use FailureResultTrait,
+        LoggerAwareTrait;
 
+    /**
+     * @param FeatureFlagMapper         $mapper
+     * @param class-string<DataManager> $dataManager
+     * @param FeatureFlagQueryBuilder   $queryBuilder
+     */
     public function __construct(
-        private FeatureFlagMapper $mapper
-    )
+        private readonly FeatureFlagMapper $mapper,
+        private readonly string $dataManager,
+        private readonly FeatureFlagQueryBuilder $queryBuilder
+    ) {
+    }
+
+    /**
+     * Поиск фича-флагов согласно параметрам поиска
+     *
+     * @param FeatureFlagCriteria $criteria
+     *
+     * @return iterable<FeatureFlag>
+     * @throws ArgumentException
+     * @throws ObjectPropertyException
+     * @throws SystemException
+     */
+    public function find(FeatureFlagCriteria $criteria): iterable
     {
+        $iterator = $this->queryBuilder->build($criteria)->exec();
+
+        while ($entity = $iterator->fetchObject()) {
+            yield $this->mapper->toDomain($entity);
+        }
+    }
+
+    /**
+     * Возвращает первый найденный фича-флаг
+     *
+     * @param FeatureFlagCriteria $criteria
+     *
+     * @return FeatureFlag|null
+     * @throws ArgumentException
+     * @throws ObjectPropertyException
+     * @throws SystemException
+     */
+    public function findOne(FeatureFlagCriteria $criteria): ?FeatureFlag
+    {
+        $entity = $this->queryBuilder->build($criteria)
+            ->setLimit(1)
+            ->exec()
+            ->fetchObject();
+
+        return $entity !== null
+            ? $this->mapper->toDomain($entity)
+            : null;
     }
 
     /**
@@ -40,34 +99,16 @@ final readonly class FeatureFlagRepository implements FeatureFlagRepositoryInter
      *
      * @param string $code Символьный код фичи
      *
-     * @return FeatureInterface|null
+     * @return FeatureFlag|null
      * @throws ArgumentException
      * @throws ObjectPropertyException
      * @throws SystemException
      */
-    public function findByCode(string $code): ?FeatureInterface
+    public function findByCode(string $code): ?FeatureFlag
     {
-        $entity = FeatureTable::getByPrimary($code)->fetchObject();
-        return $entity ? $this->mapper->toDomain($entity) : null;
-    }
-
-    /**
-     * Сохраняет фича-флаг.
-     * Если отсутствует фича-флаг, то он создается - в ином случае обновляется
-     *
-     * @param FeatureInterface $flag
-     *
-     * @return Result
-     * @throws ArgumentException
-     * @throws ObjectPropertyException
-     * @throws SystemException
-     */
-    public function save(FeatureInterface $flag): Result
-    {
-        return $this->existsByCode($flag->getCode())
-            ? $this->update($flag)
-            : $this->create($flag);
-
+        return $this->findOne(
+            new FeatureFlagCriteria(code: $code)
+        );
     }
 
     /**
@@ -80,61 +121,103 @@ final readonly class FeatureFlagRepository implements FeatureFlagRepositoryInter
      */
     public function deleteByCode(string $code): Result
     {
-        return FeatureTable::delete($code);
+        return $this->getDataManager()::delete($code);
     }
 
     /**
      * Производит создание нового фича-флага
      *
-     * @param FeatureInterface $flag
+     * @param FeatureFlag $flag
      *
-     * @return Result
+     * @return FeatureResult
      */
-    public function create(FeatureInterface $flag): Result
+    public function create(FeatureFlag $flag): FeatureResult
     {
+        $createResult = new FeatureResult;
+
         try {
-            $fields = $this->mapper->toPersistence($flag);
-            return FeatureTable::add($fields);
+            $ormResult = $this->getDataManager()::add(
+                $this->mapper->toPersistence($flag)
+            );
+
+            if (!$ormResult->isSuccess()) {
+                return $createResult->addErrors($ormResult->getErrors());
+            }
+
+            return $createResult->setFeature(
+                $this->mapper->toDomain($ormResult->getObject())
+            );
         } catch (DuplicateEntryException) {
-            return $this->errorResult(
-                'Флаг с таким кодом уже существует',
-                'DUPLICATE_CODE',
-                ['field' => 'code']
+            $createResult->addError(
+                new Error(
+                    'Флаг с таким кодом уже существует',
+                    'DUPLICATE_CODE',
+                    ['field' => 'code']
+                )
             );
         } catch (Throwable $e) {
-            return $this->errorResult('Ошибка при создании фича-флага: ' . $e->getMessage());
+            $this->logger?->error(
+                message: "Ошибка создания фича-флага",
+                context: [
+                    'code' => $flag->code,
+                    'exception' => $e,
+                ]
+            );
+
+            return $createResult->addError(
+                new Error('Ошибка при создании фича-флага')
+            );
         }
+
+        return $createResult;
     }
 
     /**
      * Обновляет существующую информацию фичи-флага
      *
-     * @param FeatureInterface $flag
+     * @param FeatureFlag $flag
      *
-     * @return Result
+     * @return FeatureResult
      */
-    public function update(FeatureInterface $flag): Result
+    public function update(FeatureFlag $flag): FeatureResult
     {
+        $updateResult = new FeatureResult;
+
         try {
-            $fields = $this->mapper->toPersistence($flag);
-            return FeatureTable::update($flag->getCode(), $fields);
+            $ormResult = $this->getDataManager()::update(
+                $flag->code,
+                $this->mapper->toPersistence($flag)
+            );
+
+            if (!$ormResult->isSuccess()) {
+                return $updateResult->addErrors($ormResult->getErrors());
+            }
+
+            return $updateResult->setFeature(
+                $this->mapper->toDomain($ormResult->getObject())
+            );
         } catch (Throwable $e) {
-            return $this->errorResult('Ошибка при обновлении фича-флага: ' . $e->getMessage());
+            $this->logger?->error(
+                message: "Ошибка обновления фича-флага",
+                context: [
+                    'code' => $flag->code,
+                    'exception' => $e,
+                ]
+            );
+
+            return $updateResult->addError(
+                new Error('Ошибка обновления фича-флага')
+            );
         }
     }
 
     /**
-     * Проверяет наличие фича-флага
+     * Возвращает ORM объект взаимодействия с базой данных
      *
-     * @param string $code
-     *
-     * @return bool
-     * @throws ArgumentException
-     * @throws ObjectPropertyException
-     * @throws SystemException
+     * @return class-string<DataManager>
      */
-    public function existsByCode(string $code): bool
+    private function getDataManager(): string
     {
-        return !empty(FeatureTable::getByPrimary($code)->fetch());
+        return FeatureTable::class;
     }
 }

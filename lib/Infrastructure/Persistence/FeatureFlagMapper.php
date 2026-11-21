@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Infrastructure\Persistence;
 
-use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
-use Sholokhov\Featureflag\FeatureInterface;
 use Sholokhov\Featureflag\ORM\FeatureTable;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ORM\Objectify\EntityObject;
@@ -16,7 +15,7 @@ use Bitrix\Main\SystemException;
  * Маппер доменной сущности фича-флага.
  *
  * Обеспечивает двустороннее преобразование данных между
- * доменной сущностью {@see FeatureInterface} и Bitrix ORM.
+ * доменной сущностью и Bitrix ORM.
  *
  * Отвечает исключительно за преобразование данных.
  * Не выполняет запросы к базе данных, валидацию бизнес-правил
@@ -27,15 +26,15 @@ final class FeatureFlagMapper
     /**
      * Преобразует ORM-сущность Bitrix в доменную сущность фича-флага.
      *
-     * Извлекает значения полей ORM и создаёт независимый от инфраструктуры экземпляр {@see FeatureInterface}.
+     * Извлекает значения полей ORM и создаёт независимый от инфраструктуры экземпляр {@see FeatureFlag}.
      *
      * @param EntityObject $entity ORM-сущность фича-флага.
      *
-     * @return FeatureInterface
+     * @return FeatureFlag
      * @throws ArgumentException
      * @throws SystemException
      */
-    public function toDomain(EntityObject $entity): FeatureInterface
+    public function toDomain(EntityObject $entity): FeatureFlag
     {
         return new FeatureFlag(
             code: (string)$entity->get(FeatureTable::FIELD_CODE),
@@ -43,7 +42,7 @@ final class FeatureFlagMapper
             description: (string)$entity->get(FeatureTable::FIELD_DESCRIPTION),
             enabled: (bool)$entity->get(FeatureTable::FIELD_ENABLED),
             tagId: (int)$entity->get(FeatureTable::FIELD_TAG_ID),
-            removePlanAt: $entity->get(FeatureTable::REMOVE_PLANNED_AT),
+            removePlannedAt: $entity->get(FeatureTable::REMOVE_PLANNED_AT),
             strategies: (array)$entity->get(FeatureTable::FIELD_STRATEGIES),
         );
     }
@@ -57,20 +56,20 @@ final class FeatureFlagMapper
      * Первичный ключ (CODE) не включается в результат,
      * поскольку обрабатывается репозиторием отдельно.
      *
-     * @param FeatureInterface $flag Доменная сущность фича-флага.
+     * @param FeatureFlag $flag Доменная сущность фича-флага.
      *
      * @return array<string, mixed>
      */
-    public function toPersistence(FeatureInterface $flag): array
+    public function toPersistence(FeatureFlag $flag): array
     {
         return [
-            FeatureTable::FIELD_CODE => $flag->getCode(),
-            FeatureTable::FIELD_NAME => $flag->getName(),
-            FeatureTable::FIELD_DESCRIPTION => $flag->getDescription(),
-            FeatureTable::FIELD_ENABLED => $flag->isEnabled(),
-            FeatureTable::FIELD_TAG_ID => $flag->getTagId(),
-            FeatureTable::REMOVE_PLANNED_AT => $flag->getRemovePlanAt(),
-            FeatureTable::FIELD_STRATEGIES => $flag->getStrategies(),
+            FeatureTable::FIELD_CODE => $flag->code,
+            FeatureTable::FIELD_NAME => $flag->name,
+            FeatureTable::FIELD_DESCRIPTION => $flag->description,
+            FeatureTable::FIELD_ENABLED => $flag->enabled,
+            FeatureTable::FIELD_TAG_ID => $flag->tagId,
+            FeatureTable::REMOVE_PLANNED_AT => $flag->removePlannedAt,
+            FeatureTable::FIELD_STRATEGIES => $flag->strategies,
         ];
     }
 }

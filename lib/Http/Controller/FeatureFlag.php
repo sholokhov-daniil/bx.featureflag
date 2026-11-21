@@ -4,12 +4,27 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Http\Controller;
 
+use Bitrix\Main\Application;
+use Bitrix\Main\Context;
+use Bitrix\Main\DI\Exception\CircularDependencyException;
+use Bitrix\Main\DI\Exception\ServiceNotFoundException;
+use Bitrix\Main\Diag\Debug;
+use Bitrix\Main\Engine\Action;
+use Bitrix\Main\Engine\Response\Json;
+use Bitrix\Main\Response;
+use Bitrix\Main\Validation\ValidationException;
+use Exception;
 use Override;
+use ReflectionParameter;
+use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
+use Sholokhov\Featureflag\Presentation\Http\Controller\ResponseTrait;
+use Sholokhov\Featureflag\Presentation\Http\Request\RequestFeatureFlag;
+use Sholokhov\Featureflag\Presentation\Http\Response\Feature\FeatureResponse;
 use Throwable;
 
 use Sholokhov\Featureflag\DTO\FeatureFlagPayload;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag as DTO;
 use Sholokhov\Featureflag\Feature;
-use Sholokhov\Featureflag\FeatureInterface;
 use Sholokhov\Featureflag\Http\AutoWire\ValidationParameter;
 use Sholokhov\Featureflag\Http\Middleware\WriteAccessMiddleware;
 use Sholokhov\Featureflag\Http\Middleware\ReadAccessMiddleware;
@@ -21,7 +36,7 @@ use Sholokhov\Featureflag\Infrastructure\Logger\LegacyLogger;
 use Sholokhov\FeatureFlag\Infrastructure\Result\FailureResultTrait;
 use Sholokhov\Featureflag\Presentation\Http\Response\Feature\ToggleResponse;
 use Sholokhov\Featureflag\ServiceProvider;
-use Sholokhov\Featureflag\Service\AdminFeatureFlagServiceInterface;
+use Sholokhov\Featureflag\Application\Services\FeatureFlagServiceInterface;
 
 use Bitrix\Main\Error;
 use Bitrix\Main\Result;
@@ -44,12 +59,14 @@ use Psr\Container\NotFoundExceptionInterface;
  */
 final class FeatureFlag extends Controller
 {
-    use FailureResultTrait;
+    use FailureResultTrait,
+        ResponseTrait;
 
     /**
      * @return array<string, array<string, mixed>>
      * @throws ObjectNotFoundException
-     * @throws NotFoundExceptionInterface
+     * @throws CircularDependencyException
+     * @throws ServiceNotFoundException
      */
     #[Override]
     public function configureActions(): array
@@ -75,6 +92,8 @@ final class FeatureFlag extends Controller
             'update' => $writeConfig,
             'delete' => $writeConfig,
             'toggle' => $writeConfig,
+
+
             'tagList' => $readConfig,
             'tagCreate' => $writeConfig,
             'tagUpdate' => $writeConfig,
@@ -85,17 +104,17 @@ final class FeatureFlag extends Controller
     }
 
     /**
-     * @todo Добавить обработку отсутствия фичи на уровне контроллера
      * @return ExactParameter
      * @throws BinderArgumentException
+     * @todo Добавить обработку отсутствия фичи на уровне контроллера
      */
     #[Override]
     public function getPrimaryAutoWiredParameter(): ExactParameter
     {
         return new ExactParameter(
-            FeatureInterface::class,
+            DTO::class,
             'feature',
-            fn(string $className, string $code) => Feature::getByCode($code)
+            fn(string $className, string $code) => ServiceProvider::getFeatureRepository()->findByCode($code)
         );
     }
 
@@ -114,8 +133,12 @@ final class FeatureFlag extends Controller
 
         return [
             new Parameter(
-                AdminFeatureFlagServiceInterface::class,
+                FeatureFlagServiceInterface::class,
                 static fn() => ServiceProvider::getAdminFeatureFlagService(),
+            ),
+            new Parameter(
+                FeatureFlagRepositoryInterface::class,
+                static fn() => ServiceProvider::getFeatureRepository()
             ),
             new ValidationParameter(
                 FeatureFlagPayload::class,
@@ -142,142 +165,199 @@ final class FeatureFlag extends Controller
                 static fn() => TagIdRequest::fromRequest($request),
                 $addValidationErrors,
             ),
+            new ValidationParameter(
+                RequestFeatureFlag::class,
+                static fn() => RequestFeatureFlag::fromRequest($request),
+                $addValidationErrors
+            ),
         ];
+    }
+
+    #[Override]
+    protected function runProcessingValidationException(ValidationException $e): void
+    {
+        $this->setStatusCode(400);
+        parent::runProcessingValidationException($e);
+    }
+
+    #[Override]
+    protected function runProcessingError(\Error $error): void
+    {
+        $this->setStatusCode(500);
+        parent::runProcessingError($error);
+    }
+
+    #[Override]
+    protected function runProcessingException(Exception $e): void
+    {
+        $status = Context::getCurrent()->getResponse()->getStatus();
+
+        if ($status < 400) {
+            $this->setStatusCode(500);
+        }
+
+        parent::runProcessingException($e);
+    }
+
+    #[Override]
+    protected function runProcessingBinderThrowable(BinderArgumentException $e): void
+    {
+        $parameter = $e->getParameter();
+
+        if ($parameter instanceof ReflectionParameter && $parameter->getName() === 'feature') {
+            $this->setStatusCode(404);
+            $this->addError(new Error('Фича-флаг не найден', 'NOT_FOUND'));
+            return;
+        }
+
+        $this->setStatusCode(400);
+        parent::runProcessingBinderThrowable($e);
     }
 
     /**
      * Возвращает список фича-флагов.
      *
-     * @todo Переработать
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
-     * @return array<string, mixed>|null
+     * @todo Добавить постраничку
+     * @return iterable<DTO>
      */
-    public function listAction(AdminFeatureFlagServiceInterface $service): ?array
+    public function listAction(FeatureFlagServiceInterface $service): iterable
     {
-        return $this->resolveServiceResult(
-            $service->list(),
-        );
+        return [
+            'items' => $service->list()
+        ];
     }
 
     /**
      * Возвращает детальные данные фича-флага.
      *
-     * @todo Переработать
-     * @param string                           $code
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param DTO $feature
      *
-     * @return array<string, mixed>|null
+     * @return FeatureResponse
      */
-    public function getAction(string $code, AdminFeatureFlagServiceInterface $service): ?array
+    public function getAction(DTO $feature): FeatureResponse
     {
-        return $this->resolveServiceResult(
-            $service->get($code),
-        );
+        return FeatureResponse::fromEntity($feature);
     }
 
     /**
      * Создаёт фича-флаг.
      *
-     * @todo Переработать
-     * @param FeatureFlagPayload|null          $request
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param RequestFeatureFlag               $request
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
      */
-    public function createAction(?FeatureFlagPayload $request, AdminFeatureFlagServiceInterface $service): ?array
-    {
-        if ($request === null) {
+    public function createAction(
+        RequestFeatureFlag $request,
+        FeatureFlagServiceInterface $service
+    ): ?FeatureResponse {
+        $result = $service->create($request);
+
+        if (!$result->isSuccess()) {
+            $this->addErrors($result->getErrors());
             return null;
         }
 
-        return $this->resolveServiceResult(
-            $service->create($request),
+        // TODO: может быть ошибка
+        return FeatureResponse::fromEntity(
+            $result->getFeature()
         );
     }
 
     /**
      * Обновляет фича-флаг.
      *
-     * @todo Переработать
-     * @param FeatureFlagPayload|null          $request
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param RequestFeatureFlag               $request
+     * @param FeatureFlagServiceInterface $service
      *
-     * @return array<string, mixed>|null
+     * @return FeatureResponse|null
      */
-    public function updateAction(?FeatureFlagPayload $request, AdminFeatureFlagServiceInterface $service): ?array
-    {
-        if ($request === null) {
+    public function updateAction(
+        RequestFeatureFlag $request,
+        FeatureFlagServiceInterface $service
+    ): ?FeatureResponse {
+        $result = $service->update($request);
+
+        if (!$result->isSuccess()) {
+            $this->addErrors($result->getErrors());
             return null;
         }
 
-        return $this->resolveServiceResult(
-            $service->update($request),
+        // TODO: может быть ошибка
+        return FeatureResponse::fromEntity(
+            $result->getFeature()
         );
     }
 
     /**
      * Удаляет фича-флаг.
      *
-     * @param FeatureInterface                 $feature
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param DTO                              $feature
+     * @param FeatureFlagServiceInterface $service
      *
      * @return void
      */
-    public function deleteAction(FeatureInterface $feature, AdminFeatureFlagServiceInterface $service): void
+    public function deleteAction(DTO $feature, FeatureFlagServiceInterface $service): void
     {
-        try {
-            $result = $service->delete($feature->getCode());
+        $result = $service->delete($feature->code);
 
-            if (!$result->isSuccess()) {
-                $this->addErrors($result->getErrors());
-            }
-        } catch (Throwable $exception) {
-            LegacyLogger::write($exception);
-            $this->addError(new Error('Ошибка удаления фичи'));
+        if (!$result->isSuccess()) {
+            $this->addErrors($result->getErrors());
         }
     }
 
     /**
      * Переключает активность фича-флага.
      *
-     * @param FeatureInterface                 $feature
+     * @param DTO                              $feature
      * @param bool                             $enabled
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
-     * @return array|null
+     * @return ToggleResponse|null
      */
     public function toggleAction(
-        FeatureInterface $feature,
+        DTO $feature,
         bool $enabled,
-        AdminFeatureFlagServiceInterface $service
-    ): ?ToggleResponse
-    {
-        try {
-            $result = $service->toggle($feature->getCode(), $enabled);
+        FeatureFlagServiceInterface $service
+    ): ?ToggleResponse {
+        $result = $service->toggle($feature->code, $enabled);
 
-            if ($result->isSuccess()) {
-                return new ToggleResponse(enabled: $enabled);
-            }
-
+        if (!$result->isSuccess()) {
             $this->addErrors($result->getErrors());
-        } catch (Throwable $e) {
-            LegacyLogger::write($e);
-            $this->addError(new Error('Ошибка обновления активности фичи'));
+            return null;
         }
 
-        return null;
+        return new ToggleResponse(enabled: $enabled);
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     /**
      * Возвращает список тегов фича-флагов.
      *
-     * @todo Переработать
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function tagListAction(AdminFeatureFlagServiceInterface $service): ?array
+    public function tagListAction(FeatureFlagServiceInterface $service): ?array
     {
         return $this->resolveServiceResult(
             $service->tagList(),
@@ -287,13 +367,13 @@ final class FeatureFlag extends Controller
     /**
      * Создаёт тег.
      *
-     * @todo Переработать
      * @param TagCreateRequest|null            $request
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function tagCreateAction(?TagCreateRequest $request, AdminFeatureFlagServiceInterface $service): ?array
+    public function tagCreateAction(?TagCreateRequest $request, FeatureFlagServiceInterface $service): ?array
     {
         if ($request === null) {
             return null;
@@ -307,13 +387,13 @@ final class FeatureFlag extends Controller
     /**
      * Обновляет тег.
      *
-     * @todo Переработать
      * @param TagUpdateRequest|null            $request
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function tagUpdateAction(?TagUpdateRequest $request, AdminFeatureFlagServiceInterface $service): ?array
+    public function tagUpdateAction(?TagUpdateRequest $request, FeatureFlagServiceInterface $service): ?array
     {
         if ($request === null) {
             return null;
@@ -327,13 +407,13 @@ final class FeatureFlag extends Controller
     /**
      * Удаляет тег.
      *
-     * @todo Переработать
      * @param TagIdRequest|null                $request
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function tagDeleteAction(?TagIdRequest $request, AdminFeatureFlagServiceInterface $service): ?array
+    public function tagDeleteAction(?TagIdRequest $request, FeatureFlagServiceInterface $service): ?array
     {
         if ($request === null) {
             return null;
@@ -347,12 +427,12 @@ final class FeatureFlag extends Controller
     /**
      * Возвращает список доступных стратегий доступа.
      *
-     * @todo Переработать
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function strategyListAction(AdminFeatureFlagServiceInterface $service): ?array
+    public function strategyListAction(FeatureFlagServiceInterface $service): ?array
     {
         return $this->resolveServiceResult(
             $service->strategyList(),
@@ -362,13 +442,13 @@ final class FeatureFlag extends Controller
     /**
      * Сохраняет пользовательские настройки отображения списка фича-флагов.
      *
-     * @todo Переработать
      * @param string                           $displayMode
-     * @param AdminFeatureFlagServiceInterface $service
+     * @param FeatureFlagServiceInterface $service
      *
      * @return array<string, mixed>|null
+     * @todo Переработать
      */
-    public function saveViewOptionsAction(string $displayMode, AdminFeatureFlagServiceInterface $service): ?array
+    public function saveViewOptionsAction(string $displayMode, FeatureFlagServiceInterface $service): ?array
     {
         return $this->resolveServiceResult(
             $service->saveViewOptions($displayMode),

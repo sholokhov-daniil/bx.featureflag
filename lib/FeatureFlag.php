@@ -23,8 +23,10 @@ use Bitrix\Main\ORM\Objectify\EntityObject;
  *
  * Класс является immutable (readonly), за исключением изменения состояния
  * через методы enabled()/disabled(), которые изменяют ORM-сущность.
+ *
+ * @deprecated
  */
-final readonly class FeatureFlag implements FeatureInterface
+final readonly class FeatureFlag
 {
     /**
      * @param EntityObject   $entity ORM-сущность флага

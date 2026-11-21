@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Domain\Repository;
 
-use Sholokhov\Featureflag\FeatureInterface;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
+// TODO: Удалить зависимость
+use Sholokhov\Featureflag\Domain\Repository\Criteria\FeatureFlagCriteria;
+use Sholokhov\FeatureFlag\Infrastructure\Result\FeatureResult;
+
+// TODO: Удалить зависимость
 use Bitrix\Main\Result;
 
 /**
@@ -20,25 +25,31 @@ use Bitrix\Main\Result;
 interface FeatureFlagRepositoryInterface
 {
     /**
+     * Поиск фича-флагов согласно параметрам поиска
+     *
+     * @param FeatureFlagCriteria $criteria
+     *
+     * @return iterable<FeatureFlag>
+     */
+    public function find(FeatureFlagCriteria $criteria): iterable;
+
+    /**
+     * Возвращает первый найденный фича-флаг
+     *
+     * @param FeatureFlagCriteria $criteria
+     *
+     * @return FeatureFlag|null
+     */
+    public function findOne(FeatureFlagCriteria $criteria): ?FeatureFlag;
+
+    /**
      * Возвращает фича-флаг по его уникальному символьному коду.
      *
      * @param string $code Символьный код флага.
      *
-     * @return FeatureInterface|null Найденный флаг или null, если он не существует.
+     * @return FeatureFlag|null Найденный флаг или null, если он не существует.
      */
-    public function findByCode(string $code): ?FeatureInterface;
-
-    /**
-     * Сохраняет фича-флаг в хранилище.
-     *
-     * Создаёт новую запись или обновляет существующую
-     * в зависимости от наличия флага в хранилище.
-     *
-     * @param FeatureInterface $flag Доменная сущность фича-флага.
-     *
-     * @return Result
-     */
-    public function save(FeatureInterface $flag): Result;
+    public function findByCode(string $code): ?FeatureFlag;
 
     /**
      * Удаляет фича-флаг по его уникальному символьному коду.
@@ -52,18 +63,18 @@ interface FeatureFlagRepositoryInterface
     /**
      * Производит создание нового фича-флага
      *
-     * @param FeatureInterface $flag
+     * @param FeatureFlag $flag
      *
-     * @return Result
+     * @return FeatureResult
      */
-    public function create(FeatureInterface $flag): Result;
+    public function create(FeatureFlag $flag): FeatureResult;
 
     /**
      * Обновляет существующую информацию фичи-флага
      *
-     * @param FeatureInterface $flag
+     * @param FeatureFlag $flag
      *
-     * @return Result
+     * @return FeatureResult
      */
-    public function update(FeatureInterface $flag): Result;
+    public function update(FeatureFlag $flag): FeatureResult;
 }

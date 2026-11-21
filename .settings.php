@@ -6,14 +6,14 @@ use Sholokhov\Featureflag\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Factory\FeatureFactoryInterface;
 use Sholokhov\Featureflag\Infrastructure\DI\Factory\ActionFactory;
 use Sholokhov\Featureflag\Infrastructure\Persistence\FeatureFlagMapper;
+use Sholokhov\Featureflag\Infrastructure\Query\FeatureFlagQueryBuilder;
 use Sholokhov\FeatureFlag\Infrastructure\Repository\FeatureFlagRepository;
 use Sholokhov\Featureflag\Permission\ModulePermission;
 use Sholokhov\Featureflag\Repository\RuleRegistry;
 use Sholokhov\Featureflag\Repository\RuleRegistryInterface;
 use Sholokhov\Featureflag\Repository\FeatureRepository;
 use Sholokhov\Featureflag\Repository\FeatureRepositoryInterface;
-use Sholokhov\Featureflag\Service\AdminFeatureFlagService;
-use Sholokhov\Featureflag\Service\AdminFeatureFlagServiceInterface;
+use Sholokhov\Featureflag\Application\Services;
 use Sholokhov\Featureflag\ServiceProvider;
 use Sholokhov\Featureflag\Strategies\IpListStrategy;
 use Sholokhov\Featureflag\Strategies\IpRangeStrategy;
@@ -70,11 +70,19 @@ return [
             FeatureRepositoryInterface::class => [
                 'constructor' => static fn() => new FeatureRepository,
             ],
-            AdminFeatureFlagServiceInterface::class => [
-                'className' => AdminFeatureFlagService::class,
+            Services\FeatureFlagServiceInterface::class => [
+                'constructor' => static fn() => new Services\FeatureFlagService(
+                    repository: ServiceProvider::getFeatureRepository(),
+                ),
             ],
             FeatureFlagRepositoryInterface::class => [
-                'constructor' => static fn() => new FeatureFlagRepository(new FeatureFlagMapper)
+                'constructor' => static fn() => new FeatureFlagRepository(
+                    mapper: new FeatureFlagMapper,
+                    dataManager: \Sholokhov\Featureflag\ORM\FeatureTable::class,
+                    queryBuilder: new FeatureFlagQueryBuilder(
+                        dataManager: \Sholokhov\Featureflag\ORM\FeatureTable::class,
+                    )
+                )
             ],
             ActionFactory::FEATURE_TOGGLE_SERVICE_ID => [
                 'constructor' => static fn() => new UseCase\SetFeatureFlagEnabled(

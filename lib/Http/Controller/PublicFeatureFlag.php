@@ -3,7 +3,7 @@
 namespace Sholokhov\Featureflag\Http\Controller;
 
 use Sholokhov\Featureflag\Feature;
-use Sholokhov\Featureflag\FeatureInterface;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\AutoWire\ExactParameter;
@@ -33,24 +33,24 @@ class PublicFeatureFlag extends Controller
     public function getPrimaryAutoWiredParameter(): ExactParameter
     {
         return new ExactParameter(
-            FeatureInterface::class,
+            FeatureFlag::class,
             'feature',
-            static fn($className, $code): ?FeatureInterface => is_string($code) ? (Feature::getByCode($code) ?? null) : null,
+            static fn($className, $code): ?FeatureFlag => is_string($code) ? (Feature::getByCode($code) ?? null) : null,
         );
     }
 
     /**
      * Возвращает информацию по кешу
      *
-     * @param FeatureInterface|null $feature
+     * @param FeatureFlag|null $feature
      * @return array
      */
-    public function getAction(?FeatureInterface $feature = null): array
+    public function getAction(?FeatureFlag $feature = null): array
     {
         if ($feature) {
             return [
-                'code' => $feature->getCode(),
-                'enabled' => $feature->isEnabled(),
+                'code' => $feature->code,
+                'enabled' => $feature->enabled,
             ];
         }
 

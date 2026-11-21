@@ -8,6 +8,7 @@ use Throwable;
 use RuntimeException;
 
 use Sholokhov\Featureflag\DTO\FeatureFlagPayload;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 use Bitrix\Main\Result;
 use Bitrix\Main\ORM\Data\AddResult;
@@ -42,7 +43,7 @@ final class Feature
      */
     public static function isEnabled(string $code): bool
     {
-        return self::getByCode($code)?->isEnabled() ?? false;
+        return self::getByCode($code)?->enabled ?? false;
     }
 
     /**
@@ -158,6 +159,7 @@ final class Feature
     public static function enabled(string $code): Result
     {
         try {
+            // TODO: Использовать сервис
             return ServiceProvider::getActionFactory()
                 ->createFeatureToggle()
                 ->execute($code, true);
@@ -177,6 +179,7 @@ final class Feature
     public static function disabled(string $code): Result
     {
         try {
+            // TODO: Использовать сервис
             $features = self::getByCode($code);
 
             if (!$features) {
@@ -219,9 +222,9 @@ final class Feature
      *
      * @param string $code Символьный код фичи
      *
-     * @return FeatureInterface|null Объект флага или null, если не найден или произошла ошибка
+     * @return FeatureFlag|null Объект флага или null, если не найден или произошла ошибка
      */
-    public static function getByCode(string $code): ?FeatureInterface
+    public static function getByCode(string $code): ?FeatureFlag
     {
         try {
             $flag = ServiceProvider::getFeatureRepository()->findByCode($code);
