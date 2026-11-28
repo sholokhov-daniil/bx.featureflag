@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Infrastructure\Persistence;
 
-use Sholokhov\Featureflag\ORM\FeatureTable;
+use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTable;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ORM\Objectify\EntityObject;
 use Bitrix\Main\SystemException;
+use DateTimeImmutable;
+use DateTimeInterface;
 
 /**
  * Маппер доменной сущности фича-флага.
@@ -41,8 +43,8 @@ final class FeatureFlagMapper
             name: (string)$entity->get(FeatureTable::FIELD_NAME),
             description: (string)$entity->get(FeatureTable::FIELD_DESCRIPTION),
             enabled: (bool)$entity->get(FeatureTable::FIELD_ENABLED),
-            tagId: (int)$entity->get(FeatureTable::FIELD_TAG_ID),
-            removePlannedAt: $entity->get(FeatureTable::REMOVE_PLANNED_AT),
+            tagId: ($tagId = $entity->get(FeatureTable::FIELD_TAG_ID)) === null ? null : (int)$tagId,
+            removePlannedAt: $this->toDomainDate($entity->get(FeatureTable::REMOVE_PLANNED_AT)),
             strategies: (array)$entity->get(FeatureTable::FIELD_STRATEGIES),
         );
     }
@@ -63,13 +65,28 @@ final class FeatureFlagMapper
     public function toPersistence(FeatureFlag $flag): array
     {
         return [
-            FeatureTable::FIELD_CODE => $flag->code,
-            FeatureTable::FIELD_NAME => $flag->name,
-            FeatureTable::FIELD_DESCRIPTION => $flag->description,
-            FeatureTable::FIELD_ENABLED => $flag->enabled,
-            FeatureTable::FIELD_TAG_ID => $flag->tagId,
-            FeatureTable::REMOVE_PLANNED_AT => $flag->removePlannedAt,
-            FeatureTable::FIELD_STRATEGIES => $flag->strategies,
+            FeatureTable::FIELD_NAME => $flag->getName(),
+            FeatureTable::FIELD_DESCRIPTION => $flag->getDescription(),
+            FeatureTable::FIELD_ENABLED => $flag->isEnabled(),
+            FeatureTable::FIELD_TAG_ID => $flag->getTagId(),
+            FeatureTable::REMOVE_PLANNED_AT => $this->toPersistenceDate($flag->getRemovePlannedAt()),
+            FeatureTable::FIELD_STRATEGIES => $flag->getStrategies(),
         ];
+    }
+
+    private function toDomainDate(mixed $value): ?DateTimeImmutable
+    {
+        if (!$value instanceof DateTimeInterface) {
+            return null;
+        }
+
+        return DateTimeImmutable::createFromInterface($value);
+    }
+
+    private function toPersistenceDate(?DateTimeImmutable $value): ?\Bitrix\Main\Type\DateTime
+    {
+        return $value === null
+            ? null
+            : \Bitrix\Main\Type\DateTime::createFromPhp($value);
     }
 }

@@ -4,48 +4,23 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Application\UseCase;
 
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
+use Sholokhov\Featureflag\Domain\Exception\EntityNotFound;
 use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
-use Sholokhov\FeatureFlag\Infrastructure\Result\FailureResultTrait;
 
-use Bitrix\Main\Result;
-
-/**
- * Сценарий изменения глобального состояния фича-флага.
- *
- * Загружает доменную сущность, изменяет её состояние
- * и сохраняет изменения через репозиторий.
- *
- * Не выполняет проверку runtime-правил и стратегий доступа.
- */
+/** Changes the global enabled state without evaluating runtime access rules. */
 final readonly class SetFeatureFlagEnabled
 {
-    use FailureResultTrait;
-
-    public function __construct(
-        private FeatureFlagRepositoryInterface $repository,
-    ) {
+    public function __construct(private FeatureFlagRepositoryInterface $repository)
+    {
     }
 
-    /**
-     * Устанавливает глобальное состояние фича-флага
-     *
-     * @param string $code    Символьный код флага
-     * @param bool   $enabled Требуемое состояние активности
-     *
-     * @return Result
-     */
-    public function execute(string $code, bool $enabled): Result
+    public function execute(string $code, bool $enabled): FeatureFlag
     {
-        $flag = $this->repository->findByCode($code);
+        $flag = $this->repository->findByCode($code)
+            ?? throw new EntityNotFound(sprintf('Feature flag "%s" was not found', $code));
 
-        if ($flag === null) {
-            return $this->errorResult(
-                sprintf('Feature flag "%s" not found', $code),
-                'NOT_FOUND'
-            );
-        }
-
-        $flag->enabled = $enabled;
+        $enabled ? $flag->enable() : $flag->disable();
 
         return $this->repository->update($flag);
     }

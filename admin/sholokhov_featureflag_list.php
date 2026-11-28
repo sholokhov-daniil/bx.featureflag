@@ -4,7 +4,7 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
-use Sholokhov\Featureflag\ServiceProvider;
+use Sholokhov\Featureflag\Infrastructure\DI\ModuleServices;
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_admin_before.php';
 
@@ -12,7 +12,7 @@ Loc::loadMessages(__FILE__);
 
 global $APPLICATION;
 
-if (!ServiceProvider::getModulePermission()->canRead()) {
+if (!ModuleServices::getModulePermission()->canRead()) {
     $APPLICATION->AuthForm(Loc::getMessage('ACCESS_DENIED'));
 }
 
@@ -30,7 +30,7 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
     return;
 }
 
-if (!ServiceProvider::getModulePermission()->canRead()) {
+if (!ModuleServices::getModulePermission()->canRead()) {
     CAdminMessage::ShowMessage([
             'TYPE' => 'ERROR',
             'MESSAGE' => Loc::getMessage('SHOLOKHOV_FEATUREFLAG_ACCESS_DENIED'),
@@ -42,13 +42,13 @@ if (!ServiceProvider::getModulePermission()->canRead()) {
 
 Extension::load('sholokhov.featureflag.admin');
 
-$viewOptionsResult = ServiceProvider::getAdminFeatureFlagService()->getViewOptions();
+$viewOptions = ModuleServices::getViewOptionsService()->getViewOptions();
 
 $bootstrap = [
     'view' => 'flags',
     'langId' => LANGUAGE_ID,
-    'canWrite' => ServiceProvider::getModulePermission()->canWrite(),
-    'viewOptions' => $viewOptionsResult->isSuccess() ? ($viewOptionsResult->getData()['viewOptions'] ?? []) : [],
+    'canWrite' => ModuleServices::getModulePermission()->canWrite(),
+    'viewOptions' => $viewOptions['viewOptions'] ?? [],
     'actions' => [
         'list' => 'sholokhov:featureflag.FeatureFlag.list',
         'get' => 'sholokhov:featureflag.FeatureFlag.get',
@@ -56,10 +56,10 @@ $bootstrap = [
         'update' => 'sholokhov:featureflag.FeatureFlag.update',
         'delete' => 'sholokhov:featureflag.FeatureFlag.delete',
         'toggle' => 'sholokhov:featureflag.FeatureFlag.toggle',
-        'tagList' => 'sholokhov:featureflag.FeatureFlag.tagList',
-        'tagCreate' => 'sholokhov:featureflag.FeatureFlag.tagCreate',
-        'tagUpdate' => 'sholokhov:featureflag.FeatureFlag.tagUpdate',
-        'tagDelete' => 'sholokhov:featureflag.FeatureFlag.tagDelete',
+        'tagList' => 'sholokhov:featureflag.Tag.list',
+        'tagCreate' => 'sholokhov:featureflag.Tag.create',
+        'tagUpdate' => 'sholokhov:featureflag.Tag.update',
+        'tagDelete' => 'sholokhov:featureflag.Tag.delete',
         'strategyList' => 'sholokhov:featureflag.FeatureFlag.strategyList',
         'saveViewOptions' => 'sholokhov:featureflag.FeatureFlag.saveViewOptions',
     ],

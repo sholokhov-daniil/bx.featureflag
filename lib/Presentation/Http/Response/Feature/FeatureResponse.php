@@ -7,36 +7,34 @@ namespace Sholokhov\Featureflag\Presentation\Http\Response\Feature;
 use Bitrix\Main\Type\Contract\Arrayable;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
-/**
- * Структура фичи-флага в ответе сервера
- */
-final class FeatureResponse extends FeatureFlag implements Arrayable
+/** Stable HTTP representation of a feature flag. */
+final readonly class FeatureResponse implements Arrayable
 {
-    /**
-     * Создает объект ответа на основе описания флага
-     *
-     * @param FeatureFlag $feature
-     *
-     * @return self
-     */
+    /** @param array<int, array<string, mixed>> $strategies */
+    public function __construct(
+        public string $code,
+        public string $name,
+        public string $description,
+        public bool $enabled,
+        public ?int $tagId,
+        public string $removePlannedAt,
+        public array $strategies,
+    ) {
+    }
+
     public static function fromEntity(FeatureFlag $feature): self
     {
         return new self(
-            code: $feature->code,
-            name: $feature->name,
-            description: $feature->description,
-            enabled: $feature->enabled,
-            tagId: $feature->tagId,
-            removePlannedAt: $feature->removePlannedAt,
-            strategies: $feature->strategies,
+            code: $feature->getCode(),
+            name: $feature->getName(),
+            description: $feature->getDescription(),
+            enabled: $feature->isEnabled(),
+            tagId: $feature->getTagId(),
+            removePlannedAt: $feature->getRemovePlannedAt()?->format('d.m.Y') ?? '',
+            strategies: $feature->getStrategies(),
         );
     }
 
-    /**
-     * Преобразование объекта в массив
-     *
-     * @return array
-     */
     public function toArray(): array
     {
         return [

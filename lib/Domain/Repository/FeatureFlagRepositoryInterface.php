@@ -6,21 +6,12 @@ namespace Sholokhov\Featureflag\Domain\Repository;
 
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
-// TODO: Удалить зависимость
 use Sholokhov\Featureflag\Domain\Repository\Criteria\FeatureFlagCriteria;
-use Sholokhov\FeatureFlag\Infrastructure\Result\FeatureResult;
-
-// TODO: Удалить зависимость
-use Bitrix\Main\Result;
-
 /**
  * Контракт репозитория фича-флагов.
  *
  * Определяет операции получения, сохранения и удаления
  * доменных сущностей фича-флагов.
- *
- * Не зависит от конкретного механизма хранения данных.
- * Реализация контракта находится в Infrastructure.
  */
 interface FeatureFlagRepositoryInterface
 {
@@ -56,25 +47,25 @@ interface FeatureFlagRepositoryInterface
      *
      * @param string $code Символьный код удаляемого флага.
      *
-     * @return Result
+     * @return void
      */
-    public function deleteByCode(string $code): Result;
+    public function deleteByCode(string $code): void;
 
     /**
      * Производит создание нового фича-флага
      *
      * @param FeatureFlag $flag
      *
-     * @return FeatureResult
+     * @return FeatureFlag
      */
-    public function create(FeatureFlag $flag): FeatureResult;
+    public function create(FeatureFlag $flag): FeatureFlag;
 
     /**
      * Обновляет существующую информацию фичи-флага
      *
      * @param FeatureFlag $flag
      *
-     * @return FeatureResult
+     * @return FeatureFlag
      */
-    public function update(FeatureFlag $flag): FeatureResult;
+    public function update(FeatureFlag $flag): FeatureFlag;
 }

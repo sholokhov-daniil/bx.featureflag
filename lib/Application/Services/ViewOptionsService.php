@@ -4,86 +4,50 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Application\Services;
 
-use Bitrix\Main\Error;
-use Bitrix\Main\Result;
+use InvalidArgumentException;
+use Sholokhov\Featureflag\Application\Port\UserOptionsRepositoryInterface;
 
-class ViewOptionsService
+final readonly class ViewOptionsService
 {
-    /**
-     * Возвращает пользовательские настройки отображения списка фича-флагов.
-     *
-     * @return Result{viewOptions: array{displayMode: string}}
-     */
-    public function getViewOptions(): Result
+    private const string VIEW_OPTIONS_CATEGORY = 'sholokhov.featureflag';
+    private const string VIEW_OPTIONS_NAME = 'admin_list_view';
+    private const string DISPLAY_MODE_CARDS = 'cards';
+    private const string DISPLAY_MODE_TABLE = 'table';
+
+    public function __construct(private UserOptionsRepositoryInterface $options)
     {
-        return $this->success([
-            'viewOptions' => [
-                'displayMode' => $this->getStoredDisplayMode(),
-            ],
-        ]);
     }
 
-    /**
-     * Сохраняет пользовательский способ отображения списка фича-флагов.
-     *
-     * @param string $displayMode Код способа отображения.
-     *
-     * @return Result{viewOptions: array{displayMode: string}}
-     */
-    public function saveViewOptions(string $displayMode): Result
+    /** @return array{viewOptions: array{displayMode: string}} */
+    public function getViewOptions(): array
     {
-        $displayMode = $this->normalizeDisplayMode($displayMode);
-        if ($displayMode === null) {
-            return (new Result)->addError(new Error('Некорректный способ отображения списка фича-флагов'));
-        }
+        $stored = $this->options->get(self::VIEW_OPTIONS_CATEGORY, self::VIEW_OPTIONS_NAME);
+        $displayMode = is_array($stored)
+            ? $this->normalizeDisplayMode((string)($stored['displayMode'] ?? '')) ?? self::DISPLAY_MODE_CARDS
+            : self::DISPLAY_MODE_CARDS;
 
-        \CUserOptions::SetOption(
+        return ['viewOptions' => ['displayMode' => $displayMode]];
+    }
+
+    /** @return array{viewOptions: array{displayMode: string}} */
+    public function saveViewOptions(string $displayMode): array
+    {
+        $displayMode = $this->normalizeDisplayMode($displayMode)
+            ?? throw new InvalidArgumentException('Invalid feature flag display mode');
+
+        $this->options->save(
             self::VIEW_OPTIONS_CATEGORY,
             self::VIEW_OPTIONS_NAME,
-            [
-                'displayMode' => $displayMode,
-            ],
+            ['displayMode' => $displayMode],
         );
 
-        return $this->success([
-            'viewOptions' => [
-                'displayMode' => $displayMode,
-            ],
-        ]);
+        return ['viewOptions' => ['displayMode' => $displayMode]];
     }
 
-    /**
-     * Возвращает сохранённый пользовательский способ отображения.
-     *
-     * @return string
-     */
-    private function getStoredDisplayMode(): string
-    {
-        $options = \CUserOptions::GetOption(
-            self::VIEW_OPTIONS_CATEGORY,
-            self::VIEW_OPTIONS_NAME,
-            []
-        );
-
-        if (!is_array($options)) {
-            return self::DISPLAY_MODE_CARDS;
-        }
-
-        return $this->normalizeDisplayMode((string)($options['displayMode'] ?? '')) ?? self::DISPLAY_MODE_CARDS;
-    }
-
-    /**
-     * Нормализует код способа отображения списка.
-     *
-     * @param string $displayMode Исходный код способа отображения.
-     *
-     * @return string|null Нормализованный код или null.
-     */
     private function normalizeDisplayMode(string $displayMode): ?string
     {
         return match ($displayMode) {
-            self::DISPLAY_MODE_CARDS,
-            self::DISPLAY_MODE_TABLE => $displayMode,
+            self::DISPLAY_MODE_CARDS, self::DISPLAY_MODE_TABLE => $displayMode,
             default => null,
         };
     }

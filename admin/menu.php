@@ -1,11 +1,11 @@
 <?php
 
 use Bitrix\Main\Localization\Loc;
-use Sholokhov\Featureflag\ServiceProvider;
+use Sholokhov\Featureflag\Infrastructure\DI\ModuleServices;
 
 Loc::loadMessages(__FILE__);
 
-if (!ServiceProvider::getModulePermission()->canRead()) {
+if (!ModuleServices::getModulePermission()->canRead()) {
     return false;
 }
 ?>

@@ -1,12 +1,12 @@
 <?php
 
 use Bitrix\Main\Localization\Loc;
-use Sholokhov\Featureflag\ServiceProvider;
+use Sholokhov\Featureflag\Infrastructure\DI\ModuleServices;
 
 global $APPLICATION;
 
 $module_id = 'sholokhov.featureflag';
-if (!ServiceProvider::getModulePermission()->canRead()) {
+if (!ModuleServices::getModulePermission()->canRead()) {
     ShowError(Loc::getMessage('SHOLOKHOV_FEATUREFLAG_ACCESS_DENIED'));
     return;
 }
