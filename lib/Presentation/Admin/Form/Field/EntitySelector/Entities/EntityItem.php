@@ -1,11 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector\Entities;
 
 use ArrayAccess;
 
+/** @implements ArrayAccess<string, mixed> */
 class EntityItem implements ArrayAccess
 {
+    /** @var array<string, mixed> */
     protected array $container = [
         'dynamicLoad' => true,
         'dynamicSearch' => true,
@@ -16,6 +20,7 @@ class EntityItem implements ArrayAccess
         $this['id'] = $id;
     }
 
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return $this->container;
@@ -33,6 +38,7 @@ class EntityItem implements ArrayAccess
         return $this;
     }
 
+    /** @param array<string, mixed> $options */
     public function setOptions(array $options): self
     {
         $this['options'] = $options;

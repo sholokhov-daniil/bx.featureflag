@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Http\Middleware;
 
 use Bitrix\Main\Context;
@@ -7,6 +9,7 @@ use Bitrix\Main\Engine\ActionFilter\Base;
 use Bitrix\Main\Error;
 use Bitrix\Main\Event;
 use Bitrix\Main\EventResult;
+use Bitrix\Main\HttpResponse;
 use Bitrix\Main\Localization\Loc;
 use Sholokhov\Featureflag\Application\Port\ModulePermissionInterface;
 
@@ -36,7 +39,11 @@ final class ReadAccessMiddleware extends Base
             return null;
         }
 
-        Context::getCurrent()->getResponse()->setStatus(403);
+        $response = Context::getCurrent()->getResponse();
+        if (!$response instanceof HttpResponse) {
+            throw new \LogicException('An HTTP response is required to set the status code.');
+        }
+        $response->setStatus(403);
         $this->addError(new Error(
             (string)Loc::getMessage('SHOLOKHOV_FEATUREFLAG_ACCESS_DENIED'),
             self::ERROR_ACCESS_DENIED,

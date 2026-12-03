@@ -20,6 +20,7 @@ final class UserRepository implements UserRepositoryInterface
             return new UserCollection();
         }
 
+        /** @var \Bitrix\Main\ORM\Query\Result $result */
         $result = UserTable::getList([
             'filter' => ['@ID' => $ids],
             'select' => ['ID', 'NAME', 'LAST_NAME', 'SECOND_NAME', 'LOGIN'],

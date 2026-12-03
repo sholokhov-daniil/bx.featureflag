@@ -39,6 +39,7 @@ final readonly class FeatureResponse implements Arrayable
         );
     }
 
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

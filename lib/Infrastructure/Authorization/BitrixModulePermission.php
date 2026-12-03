@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Infrastructure\Authorization;
 
 use Sholokhov\Featureflag\Application\Port\ModulePermissionInterface;

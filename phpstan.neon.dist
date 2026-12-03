@@ -2,14 +2,10 @@ parameters:
 	level: 6
 	bootstrapFiles:
 		- tests/unit/bootstrap.php
+	stubFiles:
+		- tools/phpstan/stubs/bitrix-orm.stub
 	paths:
-		- lib/Domain
-		- lib/Application
-		- lib/Presentation/Input
-		- lib/Presentation/Facade
-		- lib/Presentation/Port
-		- lib/Infrastructure/DI/Factory/FeatureFactory.php
-		- lib/Infrastructure/DI/Factory/FeatureServiceFactory.php
+		- lib
 		- tools/phpstan
 		- tests/unit
 	parallel:

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector;
 
 use ArrayAccess;
@@ -10,6 +12,7 @@ use Sholokhov\Featureflag\Presentation\Admin\Form\Field\FieldType;
 /**
  * Свойство привязки к сущности
  */
+/** @implements ArrayAccess<string, mixed> */
 abstract class AbstractEntitySelectorField extends AbstractField implements ArrayAccess
 {
     /**
@@ -53,6 +56,7 @@ abstract class AbstractEntitySelectorField extends AbstractField implements Arra
         return $this;
     }
 
+    /** @param array<string, mixed> $events */
     public function setEvents(array $events): self
     {
         $this['events'] = $events;
@@ -100,6 +104,7 @@ abstract class AbstractEntitySelectorField extends AbstractField implements Arra
         return $this;
     }
 
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         $data = parent::toArray();

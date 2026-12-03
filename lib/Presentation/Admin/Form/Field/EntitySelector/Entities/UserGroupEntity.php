@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector\Entities;
 
 use Sholokhov\Featureflag\Presentation\Admin\EntitySelector\Provider\UserGroupProvider;
@@ -14,6 +16,7 @@ class UserGroupEntity extends EntityItem
         parent::__construct(UserGroupProvider::ENTITY_ID);
     }
 
+    /** @param array<string, mixed> $options */
     public function setItemOptions(array $options): self
     {
         $this['itemOptions'] = $options;

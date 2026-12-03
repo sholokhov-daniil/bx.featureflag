@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Strategy\BuiltIn;
 
 use Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector\UserGroupField;

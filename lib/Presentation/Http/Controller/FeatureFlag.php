@@ -42,10 +42,12 @@ use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\AutoWire\Parameter;
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Error;
+use Bitrix\Main\HttpResponse;
 use Bitrix\Main\Validation\ValidationException;
 
 class FeatureFlag extends Controller
 {
+    /** @return array<string, array{'+prefilters': list<ReadAccessMiddleware|WriteAccessMiddleware>}> */
     #[Override]
     public function configureActions(): array
     {
@@ -172,7 +174,7 @@ class FeatureFlag extends Controller
     #[Override]
     protected function runProcessingException(Exception $e): void
     {
-        if (Context::getCurrent()->getResponse()->getStatus() < 400) {
+        if ($this->getHttpResponse()->getStatus() < 400) {
             $this->setStatusCode(500);
         }
 
@@ -203,7 +205,7 @@ class FeatureFlag extends Controller
      * @param ListFeatureFlags     $action
      * @param FeatureFlagPresenter $presenter
      *
-     * @return array
+     * @return array{items: list<array<string, mixed>>}
      */
     public function listAction(ListFeatureFlags $action, FeatureFlagPresenter $presenter): array
     {
@@ -218,13 +220,14 @@ class FeatureFlag extends Controller
      * @param FeatureFlagEntity    $feature
      * @param FeatureFlagPresenter $presenter
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function getAction(FeatureFlagEntity $feature, FeatureFlagPresenter $presenter): array
     {
         return $presenter->present([$feature])[0];
     }
 
+    /** @return array<string, mixed>|null */
     public function createAction(
         RequestFeatureFlag $request,
         CreateFeatureFlag $useCase,
@@ -240,6 +243,7 @@ class FeatureFlag extends Controller
         }
     }
 
+    /** @return array<string, mixed>|null */
     public function updateAction(
         RequestFeatureFlag $request,
         UpdateFeatureFlag $useCase,
@@ -285,11 +289,13 @@ class FeatureFlag extends Controller
         }
     }
 
+    /** @return array{items: list<array<string, mixed>>} */
     public function strategyListAction(StrategyCatalog $catalog): array
     {
         return ['items' => $catalog->all()];
     }
 
+    /** @return array{viewOptions: array{displayMode: string}}|null */
     public function saveViewOptionsAction(
         string $displayMode,
         ViewOptionsService $service,
@@ -334,6 +340,16 @@ class FeatureFlag extends Controller
 
     private function setStatusCode(int $statusCode): void
     {
-        Context::getCurrent()->getResponse()->setStatus($statusCode);
+        $this->getHttpResponse()->setStatus($statusCode);
+    }
+
+    private function getHttpResponse(): HttpResponse
+    {
+        $response = Context::getCurrent()->getResponse();
+        if (!$response instanceof HttpResponse) {
+            throw new \LogicException('An HTTP response is required to set or inspect the status code.');
+        }
+
+        return $response;
     }
 }

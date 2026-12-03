@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Infrastructure\Persistence\Orm;
 
 use Bitrix\Main\ORM\Data\DataManager;

@@ -14,7 +14,7 @@ final class ModuleServices
 {
     /**
      * @template T of object
-     * @param class-string<T>|string $id
+     * @param class-string<T> $id
      * @return T
      * @throws CircularDependencyException
      * @throws ObjectNotFoundException

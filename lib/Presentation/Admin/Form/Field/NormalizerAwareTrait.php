@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 use Closure;
@@ -35,9 +37,9 @@ trait NormalizerAwareTrait
      * Указание нормализатора данных - перед сохранением данных
      *
      * @param Closure $normalizer
-     * @return self
+     * @return $this
      */
-    public function setNormalizer(Closure $normalizer): self
+    public function setNormalizer(Closure $normalizer): static
     {
         $this->normalizer = $normalizer;
         return $this;

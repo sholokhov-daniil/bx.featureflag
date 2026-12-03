@@ -10,7 +10,7 @@ use Bitrix\Main\Type\Contract\Arrayable;
 /**
  * Структура тега фича-флага в ответе сервера
  */
-readonly class TagResponse implements Arrayable
+final readonly class TagResponse implements Arrayable
 {
     public function __construct(
         public int $id,
@@ -39,7 +39,7 @@ readonly class TagResponse implements Arrayable
     /**
      * Преобразование структуры ответа в ассоциативный массив
      *
-     * @return array
+     * @return array{id: int, name: string, sort: int}
      */
     public function toArray(): array
     {

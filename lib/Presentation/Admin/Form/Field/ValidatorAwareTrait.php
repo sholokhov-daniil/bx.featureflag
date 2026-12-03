@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 use Sholokhov\Featureflag\Presentation\Admin\Form\Field\Validator\FieldValidatorInterface;
@@ -18,9 +20,9 @@ trait ValidatorAwareTrait
      * Добавление валидатора значения свойства
      *
      * @param FieldValidatorInterface $validator
-     * @return self
+     * @return $this
      */
-    public function addValidator(FieldValidatorInterface $validator): self
+    public function addValidator(FieldValidatorInterface $validator): static
     {
         $this->validators[] = $validator;
         return $this;

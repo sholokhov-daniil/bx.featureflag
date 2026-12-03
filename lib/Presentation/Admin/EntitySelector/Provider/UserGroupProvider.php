@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\EntitySelector\Provider;
 
 
@@ -59,11 +61,9 @@ class UserGroupProvider extends AbstractEntityProvider
             $parameters['limit'] = min($limit, self::MAX_LIMIT);
         }
 
-        $groups = GroupTable::getList($parameters)->fetchAll();
-        if (!is_array($groups)) {
-            return [];
-        }
-
+        /** @var \Bitrix\Main\ORM\Query\Result $result */
+        $result = GroupTable::getList($parameters);
+        $groups = $result->fetchAll();
         $ids = $this->prepareIds($options['ids'] ?? []);
         if (count($ids) > 1) {
             $sort = array_flip($ids);

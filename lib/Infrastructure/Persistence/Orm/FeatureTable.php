@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Infrastructure\Persistence\Orm;
 
 use Bitrix\Main\Engine\CurrentUser;
@@ -67,6 +69,7 @@ class FeatureTable extends DataManager
         return 'sholokhov_featureflag';
     }
 
+    /** @return list<Fields\Field> */
     #[Override]
     public static function getMap(): array
     {

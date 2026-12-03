@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Http\AutoWire;
 
 use Bitrix\Main\DI\ServiceLocator;

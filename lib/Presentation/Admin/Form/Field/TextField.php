@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 class TextField extends AbstractField
@@ -97,7 +99,7 @@ class TextField extends AbstractField
     /**
      * Преобразование свойства в массив
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function toArray(): array
     {

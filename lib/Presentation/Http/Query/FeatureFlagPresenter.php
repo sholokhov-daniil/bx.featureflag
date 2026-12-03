@@ -18,7 +18,8 @@ final class FeatureFlagPresenter
     ) {
     }
 
-    /** @param iterable<FeatureFlag> $iterator @return list<array<string, mixed>> */
+    /** @param iterable<FeatureFlag> $iterator
+     * @return list<array<string, mixed>> */
     public function present(iterable $iterator): array
     {
         $features = [];

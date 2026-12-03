@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 use Bitrix\Main\Error;
@@ -16,7 +18,7 @@ class AbstractField implements FieldInterface
     /**
      * Данные свойства
      *
-     * @var array
+     * @var array<string, mixed>
      */
     protected array $container = [];
 
@@ -44,7 +46,7 @@ class AbstractField implements FieldInterface
     /**
      * Преобразование свойства в справочник
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function toArray(): array
     {
@@ -107,7 +109,7 @@ class AbstractField implements FieldInterface
      * @param string $name
      * @return $this
      */
-    public function setName(string $name): self
+    public function setName(string $name): static
     {
         $this->container['label'] = $name;
         $this->container['name'] = $name;
@@ -121,7 +123,7 @@ class AbstractField implements FieldInterface
      * @param string $message
      * @return $this
      */
-    public function setRequired(bool $required = true, string $message = ''): self
+    public function setRequired(bool $required = true, string $message = ''): static
     {
         $this->container['required'] = $required;
         $this->requiredMessage = $message;
@@ -135,7 +137,7 @@ class AbstractField implements FieldInterface
      * @param bool $multiple
      * @return $this
      */
-    public function setMultiple(bool $multiple): self
+    public function setMultiple(bool $multiple): static
     {
         $this->container['multiple'] = $multiple;
         return $this;

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector\Entities;
 
 /**
@@ -14,6 +16,7 @@ class B24UserEntity extends EntityItem
         parent::__construct('user');
     }
 
+    /** @param array<string, mixed> $options */
     public function setItemOptions(array $options): self
     {
         $this['itemOptions'] = $options;

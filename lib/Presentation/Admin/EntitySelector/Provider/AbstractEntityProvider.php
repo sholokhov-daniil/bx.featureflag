@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\EntitySelector\Provider;
 
 use Bitrix\Main\DI\ServiceLocator;
@@ -14,7 +16,11 @@ abstract class AbstractEntityProvider extends BaseProvider
     protected const int MAX_LIMIT = 100;
 
     abstract protected function activeOption(): string;
+    /** @param array<string, mixed> $options
+     * @return array<int, array<string, mixed>> */
     abstract protected function getRecords(array $options = []): array;
+    /** @param array<int, array<string, mixed>> $records
+     * @return array<int, \Bitrix\UI\EntitySelector\Item> */
     abstract protected function makeItems(array $records): array;
 
     public function isAvailable(): bool
@@ -22,6 +28,8 @@ abstract class AbstractEntityProvider extends BaseProvider
         return ServiceLocator::getInstance()->get(ModulePermissionInterface::class)->canRead();
     }
 
+    /** @param array<mixed> $ids
+     * @return array<int, \Bitrix\UI\EntitySelector\Item> */
     public function getItems(array $ids): array
     {
         $ids = $this->prepareIds($ids);
@@ -36,6 +44,8 @@ abstract class AbstractEntityProvider extends BaseProvider
         ]));
     }
 
+    /** @param array<mixed> $ids
+     * @return array<int, \Bitrix\UI\EntitySelector\Item> */
     public function getSelectedItems(array $ids): array
     {
         return $this->getItems($ids);

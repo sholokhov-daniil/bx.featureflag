@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Http\Controller;
 
 
@@ -10,7 +12,7 @@ use Sholokhov\Featureflag\FeatureFactory;
 class PublicFeatureFlag extends Controller
 {
     /**
-     * @return array[]
+     * @return array{get: array{'-prefilters': list<class-string<Authentication>>}}
      */
     public function configureActions(): array
     {
@@ -23,6 +25,7 @@ class PublicFeatureFlag extends Controller
         ];
     }
 
+    /** @return array{code: string, enabled: bool} */
     public function getAction(): array
     {
         $code = (string)$this->getRequest()->get('code');

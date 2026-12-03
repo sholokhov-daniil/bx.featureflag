@@ -43,7 +43,8 @@ final readonly class StrategyConfigurationValidator
         return new FeatureStrategyConfiguration($type, $definition->normalizeConfig($config));
     }
 
-    /** @param array<mixed> $inputs @return list<FeatureStrategyConfiguration> */
+    /** @param array<mixed> $inputs
+     * @return list<FeatureStrategyConfiguration> */
     public function validateBulk(array $inputs): array
     {
         $normalized = [];

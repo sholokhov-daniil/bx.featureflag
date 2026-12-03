@@ -17,6 +17,7 @@ use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 /** HTTP input DTO. It is deliberately separate from the domain entity. */
 final readonly class RequestFeatureFlag
 {
+    /** @param array<mixed> $strategies */
     public function __construct(
         #[NotEmpty(errorMessage: 'Не заполнен код флага')]
         #[RegExp('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', errorMessage: 'Код флага может содержать только буквы, цифры, ".", "_" и "-"')]

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Presentation\Http\Query;
 
-use Sholokhov\Featureflag\Presentation\Admin\Strategy\FeatureStrategyInterface;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface;
 use Throwable;
 
@@ -21,10 +20,6 @@ final readonly class StrategyCatalog
         $items = [];
 
         foreach ($this->registry->getAll() as $strategy) {
-            if (!$strategy instanceof FeatureStrategyInterface) {
-                continue;
-            }
-
             $availability = $strategy->getAvailability();
             $available = $availability->isAvailable();
             $reason = $available ? '' : $availability->getReason();

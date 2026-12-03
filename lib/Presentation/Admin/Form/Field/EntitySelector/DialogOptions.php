@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector;
 
 use ArrayAccess;
@@ -8,8 +10,10 @@ use Sholokhov\Featureflag\Presentation\Admin\Form\Field\EntitySelector\Entities\
 /**
  * Настройки диалога выбора сущности
  */
+/** @implements ArrayAccess<string, mixed> */
 class DialogOptions implements ArrayAccess
 {
+    /** @var array<string, mixed> */
     protected array $container = [
         'enableSearch' => true,
     ];
@@ -30,7 +34,7 @@ class DialogOptions implements ArrayAccess
     /**
      * Установить предустанвленные значения
      *
-     * @param array $items
+     * @param array<int, mixed> $items
      * @return $this
      */
     public function setPreselectedItems(array $items): self
@@ -55,7 +59,7 @@ class DialogOptions implements ArrayAccess
     /**
      * Указать сущности с которыми работает виалог
      *
-     * @param array $entities
+     * @param array<int, EntityItem> $entities
      * @return $this
      */
     public function setEntities(array $entities): self
@@ -82,6 +86,7 @@ class DialogOptions implements ArrayAccess
         return $this;
     }
 
+    /** @return array<string, mixed> */
     public function toArray(): array
     {
         $data = $this->container;

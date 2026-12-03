@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\EntitySelector\Provider;
 
 
@@ -62,11 +64,9 @@ class UserProvider extends AbstractEntityProvider
             $parameters['limit'] = min($limit, self::MAX_LIMIT);
         }
 
-        $users = UserTable::getList($parameters)->fetchAll();
-        if (!is_array($users)) {
-            return [];
-        }
-
+        /** @var \Bitrix\Main\ORM\Query\Result $result */
+        $result = UserTable::getList($parameters);
+        $users = $result->fetchAll();
         $ids = $this->prepareIds($options['ids'] ?? []);
         if (count($ids) > 1) {
             $sort = array_flip($ids);

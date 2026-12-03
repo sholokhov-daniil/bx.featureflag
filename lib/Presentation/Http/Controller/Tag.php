@@ -26,6 +26,7 @@ use Throwable;
 
 final class Tag extends Controller
 {
+    /** @return array<string, array{'+prefilters': list<ReadAccessMiddleware|WriteAccessMiddleware>}> */
     #[Override]
     public function configureActions(): array
     {
@@ -67,6 +68,7 @@ final class Tag extends Controller
         ];
     }
 
+    /** @return array{items: list<TagResponse>} */
     public function listAction(TagService $service): array
     {
         $tags = $service->list();
@@ -77,6 +79,7 @@ final class Tag extends Controller
         )];
     }
 
+    /** @return array{tag: TagResponse}|null */
     public function createAction(?TagCreateRequest $request, TagService $service): ?array
     {
         if ($request === null) {
@@ -91,6 +94,7 @@ final class Tag extends Controller
         }
     }
 
+    /** @return array{tag: TagResponse}|null */
     public function updateAction(?TagUpdateRequest $request, TagService $service): ?array
     {
         if ($request === null) {
@@ -105,6 +109,7 @@ final class Tag extends Controller
         }
     }
 
+    /** @return array{id: int}|null */
     public function deleteAction(?TagIdRequest $request, TagService $service): ?array
     {
         if ($request === null) {

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 use Closure;
@@ -35,9 +37,9 @@ trait DenormalizerAwareTrait
      * Указание денормализатор данных - как прочитать данные
      *
      * @param Closure $denormalizer
-     * @return self
+     * @return $this
      */
-    public function setDenormalizer(Closure $denormalizer): self
+    public function setDenormalizer(Closure $denormalizer): static
     {
         $this->denormalizer = $denormalizer;
         return $this;

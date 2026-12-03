@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Sholokhov\Featureflag\Presentation\Admin\Form\Field;
 
 use Bitrix\Main\Result;
@@ -49,7 +51,7 @@ interface FieldInterface
     /**
      * Преобразование свойства в справочник
      *
-     * @return array
+     * @return array<string, mixed>
      */
     public function toArray(): array;
 
