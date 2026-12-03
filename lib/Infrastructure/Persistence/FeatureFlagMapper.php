@@ -44,7 +44,7 @@ final class FeatureFlagMapper
             name: (string)$entity->get(FeatureTable::FIELD_NAME),
             description: (string)$entity->get(FeatureTable::FIELD_DESCRIPTION),
             enabled: (bool)$entity->get(FeatureTable::FIELD_ENABLED),
-            tagId: ($tagId = $entity->get(FeatureTable::FIELD_TAG_ID)) === null ? null : (int)$tagId,
+            tagId: ($tagId = (int)$entity->get(FeatureTable::FIELD_TAG_ID)) === 0 ? null : $tagId,
             removePlannedAt: $this->toDomainDate($entity->get(FeatureTable::REMOVE_PLANNED_AT)),
             strategies: $this->toDomainStrategies($entity->get(FeatureTable::FIELD_STRATEGIES)),
             dateCreate: $this->toDomainDate($entity->get(FeatureTable::FIELD_DATE_CREATE)),
