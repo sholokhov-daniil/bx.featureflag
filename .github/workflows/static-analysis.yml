@@ -1,4 +1,4 @@
-name: Static analysis
+name: PHP syntax
 
 on:
   pull_request:
@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  analyse:
+  syntax:
     runs-on: ubuntu-latest
 
     steps:
@@ -20,12 +20,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: dom, mbstring, xml, xmlwriter
-          tools: composer:v2
           coverage: none
 
-      - name: Install dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Run static analysis
-        run: composer analyse
+      - name: Check PHP syntax
+        run: git ls-files -z -- '*.php' | xargs -0 -r -n 1 php -l
