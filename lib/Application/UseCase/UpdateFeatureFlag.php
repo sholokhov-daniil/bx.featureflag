@@ -22,14 +22,14 @@ final readonly class UpdateFeatureFlag
 
     public function execute(FeatureFlag $feature): FeatureFlag
     {
-        $this->strategyValidator->validate($feature->getStrategies());
+        $this->strategyValidator->validate($feature->strategies);
 
-        if ($this->repository->findByCode($feature->getCode()) === null) {
-            throw new EntityNotFound(sprintf('Feature flag "%s" was not found', $feature->getCode()));
+        if ($this->repository->findByCode($feature->code) === null) {
+            throw new EntityNotFound(sprintf('Feature flag "%s" was not found', $feature->code));
         }
 
-        if ($feature->getTagId() !== null && $this->tags->findById($feature->getTagId()) === null) {
-            throw new EntityNotFound(sprintf('Tag "%d" was not found', $feature->getTagId()));
+        if ($feature->tagId !== null && $this->tags->findById($feature->tagId) === null) {
+            throw new EntityNotFound(sprintf('Tag "%d" was not found', $feature->tagId));
         }
 
         return $this->repository->update($feature);

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Infrastructure\Query;
 
-use Sholokhov\Featureflag\Domain\Repository\Criteria\Tag\TagSort;
 use Sholokhov\Featureflag\Domain\Repository\Criteria\TagCriteria;
 use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTagTable;
 
@@ -49,13 +48,19 @@ final class TagQueryBuilder
             $query->where(FeatureTagTable::FIELD_ID, $criteria->id);
         }
 
+        if ($criteria->ids !== []) {
+            $query->whereIn(FeatureTagTable::FIELD_ID, $criteria->ids);
+        }
+
         if ($criteria->name !== null) {
             $query->where(FeatureTagTable::FIELD_NAME, trim($criteria->name));
         }
 
-        $query->setOrder(
-            $this->resolveOrder($criteria->sort)
-        );
+        $query->setOrder([
+            FeatureTagTable::FIELD_SORT => 'ASC',
+            FeatureTagTable::FIELD_NAME => 'ASC',
+            FeatureTagTable::FIELD_ID => 'ASC',
+        ]);
 
         if ($criteria->limit !== null) {
             $query->setLimit($criteria->limit);
@@ -68,21 +73,4 @@ final class TagQueryBuilder
         return $query;
     }
 
-    /**
-     * Преобразует доменную сортировку в параметры ORM.
-     *
-     * @param TagSort $sort
-     *
-     * @return array<string, string>
-     */
-    private function resolveOrder(TagSort $sort): array
-    {
-        return match($sort) {
-            TagSort::SortAscNameAscIdAsc => [
-                FeatureTagTable::FIELD_SORT => 'ASC',
-                FeatureTagTable::FIELD_NAME => 'ASC',
-                FeatureTagTable::FIELD_ID => 'ASC',
-            ]
-        };
-    }
 }

@@ -2,12 +2,14 @@
 
 namespace Sholokhov\Featureflag\Infrastructure\Persistence\Orm;
 
+use Bitrix\Main\Engine\CurrentUser;
 use Bitrix\Main\ORM\Event;
 use Bitrix\Main\ORM\EventResult;
 use Bitrix\Main\ORM\Fields;
 use Bitrix\Main\Type\DateTime;
 use Bitrix\Main\ORM\Data\DataManager;
-use Sholokhov\Featureflag\Infrastructure\Persistence\Decoder\StrategyDecoder;
+use Override;
+use Sholokhov\Featureflag\Infrastructure\Persistence\FeatureFlagFields;
 
 /**
  * ORM таблица фича-флагов
@@ -27,43 +29,45 @@ use Sholokhov\Featureflag\Infrastructure\Persistence\Decoder\StrategyDecoder;
 class FeatureTable extends DataManager
 {
     /** Символьный код фичи (primary key) */
-    public const string FIELD_CODE = 'CODE';
+    public const string FIELD_CODE = FeatureFlagFields::Code->value;
 
     /** Флаг активности */
-    public const string FIELD_ENABLED = 'ENABLED';
+    public const string FIELD_ENABLED = FeatureFlagFields::Enabled->value;
 
     /** Название фичи */
-    public const string FIELD_NAME = 'NAME';
+    public const string FIELD_NAME = FeatureFlagFields::Name->value;
 
     /** Описание фичи */
-    public const string FIELD_DESCRIPTION = 'DESCRIPTION';
+    public const string FIELD_DESCRIPTION = FeatureFlagFields::Description->value;
 
     /** Идентификатор тега */
-    public const string FIELD_TAG_ID = 'TAG_ID';
+    public const string FIELD_TAG_ID = FeatureFlagFields::TagId->value;
 
     /** JSON-конфигурация стратегий доступа */
-    public const string FIELD_STRATEGIES = 'STRATEGIES';
+    public const string FIELD_STRATEGIES = FeatureFlagFields::Strategies->value;
 
     /** Дата создания */
-    public const string FIELD_DATE_CREATE = 'DATE_CREATE';
+    public const string FIELD_DATE_CREATE = FeatureFlagFields::DateCreate->value;
 
     /** Дата последнего обновления */
-    public const string FIELD_DATE_UPDATE = 'DATE_UPDATE';
+    public const string FIELD_DATE_UPDATE = FeatureFlagFields::DateUpdate->value;
 
     /** Пользователь, создавший запись */
-    public const string FIELD_CREATED_BY = 'CREATED_BY';
+    public const string FIELD_CREATED_BY = FeatureFlagFields::CreatedBy->value;
 
     /** Пользователь, обновивший запись */
-    public const string FIELD_UPDATED_BY = 'UPDATED_BY';
+    public const string FIELD_UPDATED_BY = FeatureFlagFields::UpdatedBy->value;
 
     /** Плановая дата удаления флага  */
-    public const string REMOVE_PLANNED_AT = 'REMOVE_PLANNED_AT';
+    public const string REMOVE_PLANNED_AT = FeatureFlagFields::RemovePlannedAt->value;
 
+    #[Override]
     public static function getTableName(): string
     {
         return 'sholokhov_featureflag';
     }
 
+    #[Override]
     public static function getMap(): array
     {
         return [
@@ -83,14 +87,9 @@ class FeatureTable extends DataManager
             new Fields\IntegerField(self::FIELD_TAG_ID)
                 ->configureNullable(),
 
-            new Fields\TextField(self::FIELD_STRATEGIES)
+            new Fields\ArrayField(self::FIELD_STRATEGIES)
                 ->configureDefaultValue('')
-                ->addSaveDataModifier(
-                    static fn($value) => json_encode($value)
-                )
-                ->addFetchDataModifier(
-                    static fn($value) =>  new StrategyDecoder()->decode($value)
-                ),
+                ->configureSerializationJson(),
 
             new Fields\DatetimeField(self::FIELD_DATE_CREATE)
                 ->configureRequired()
@@ -111,12 +110,13 @@ class FeatureTable extends DataManager
         ];
     }
 
+    #[Override]
     public static function onBeforeAdd(Event $event): EventResult
     {
         $result = new EventResult();
 
         $now = new DateTime();
-        $userId = self::getCurrentUserId();
+        $userId = CurrentUser::get()->getId() ?? 0;
 
         $result->modifyFields([
             self::FIELD_DATE_CREATE => $now,
@@ -128,21 +128,16 @@ class FeatureTable extends DataManager
         return $result;
     }
 
+    #[Override]
     public static function onBeforeUpdate(Event $event): EventResult
     {
         $result = new EventResult();
 
         $result->modifyFields([
             self::FIELD_DATE_UPDATE => new DateTime(),
-            self::FIELD_UPDATED_BY => self::getCurrentUserId(),
+            self::FIELD_UPDATED_BY => CurrentUser::get()->getId() ?? 0,
         ]);
 
         return $result;
-    }
-
-    private static function getCurrentUserId(): int
-    {
-        global $USER;
-        return $USER ? (int)$USER->GetID() : 0;
     }
 }

@@ -45,25 +45,36 @@ final readonly class TagService
 
     public function update(Tag $tag): Tag
     {
-        if ($tag->getId() < 1 || $this->tagRepository->findById($tag->getId()) === null) {
+        $existing = $tag->getId() > 0 ? $this->tagRepository->findById($tag->getId()) : null;
+        if ($existing === null) {
             throw new EntityNotFound(sprintf('Tag "%d" was not found', $tag->getId()));
         }
 
-        $existing = $this->tagRepository->findOne(new TagCriteria(name: $tag->getName()));
-        if ($existing !== null && $existing->getId() !== $tag->getId()) {
-            throw new DuplicateTagName($tag->getName());
-        }
-
-        return $this->tagRepository->update($tag);
+        return $this->saveUpdatedTag($tag);
     }
 
     public function rename(int $id, string $name): Tag
     {
         $tag = $this->tagRepository->findById($id)
             ?? throw new EntityNotFound(sprintf('Tag "%d" was not found', $id));
+        $previousName = $tag->getName();
         $tag->rename($name);
 
-        return $this->update($tag);
+        if ($previousName === $tag->getName()) {
+            return $tag;
+        }
+
+        return $this->saveUpdatedTag($tag);
+    }
+
+    private function saveUpdatedTag(Tag $tag): Tag
+    {
+        $existing = $this->tagRepository->findOne(new TagCriteria(name: $tag->getName()));
+        if ($existing !== null && $existing->getId() !== $tag->getId()) {
+            throw new DuplicateTagName($tag->getName());
+        }
+
+        return $this->tagRepository->update($tag);
     }
 
     public function delete(int $id): void
@@ -73,7 +84,7 @@ final readonly class TagService
 
         $this->transactionManager->run(function () use ($tag): void {
             foreach ($this->featureFlagRepository->find(new FeatureFlagCriteria(tagId: $tag->getId())) as $feature) {
-                $feature->assignTag(null);
+                $feature->tagId = null;
                 $this->featureFlagRepository->update($feature);
             }
 

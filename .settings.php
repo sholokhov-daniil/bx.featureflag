@@ -11,7 +11,6 @@ use Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\EvaluateFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\FindFeatureFlag;
-use Sholokhov\Featureflag\Application\UseCase\GetFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\ListFeatureFlags;
 use Sholokhov\Featureflag\Application\UseCase\SetFeatureFlagEnabled;
 use Sholokhov\Featureflag\Application\UseCase\UpdateFeatureFlag;
@@ -31,14 +30,20 @@ use Sholokhov\Featureflag\Infrastructure\Persistence\TagMapper;
 use Sholokhov\Featureflag\Infrastructure\Query\FeatureFlagQueryBuilder;
 use Sholokhov\Featureflag\Infrastructure\Query\TagQueryBuilder;
 use Sholokhov\Featureflag\Infrastructure\Repository\BitrixUserOptionsRepository;
+use Sholokhov\Featureflag\Domain\Repository\UserRepositoryInterface;
 use Sholokhov\Featureflag\Infrastructure\Repository\FeatureFlagRepository;
 use Sholokhov\Featureflag\Infrastructure\Repository\TagRepository;
+use Sholokhov\Featureflag\Infrastructure\Repository\UserRepository;
 use Sholokhov\Featureflag\Infrastructure\Transaction\BitrixTransactionManager;
 use Sholokhov\Featureflag\Infrastructure\Authorization\BitrixModulePermission;
 use Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog;
+use Sholokhov\Featureflag\Presentation\Http\Query\FeatureFlagPresenter;
+use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagInputMapper;
+use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
+use Sholokhov\Featureflag\Presentation\Validation\StrategyConfigurationValidator;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureRuleRegistry;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureAccessStrategyRegistry;
-use Sholokhov\Featureflag\Infrastructure\DI\ModuleServices;
+use Sholokhov\Featureflag\Bootstrap\ModuleServices;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\BuiltIn\IpListStrategy;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\BuiltIn\IpRangeStrategy;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\BuiltIn\SiteIdStrategy;
@@ -122,73 +127,91 @@ return [
             UserOptionsRepositoryInterface::class => [
                 'className' => BitrixUserOptionsRepository::class,
             ],
+            UserRepositoryInterface::class => [
+                'className' => UserRepository::class,
+            ],
             CreateFeatureFlag::class => [
                 'constructor' => static fn() => new CreateFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
-                    tags: ModuleServices::getTagRepository(),
-                    strategyValidator: ModuleServices::getFeatureAccessStrategyValidator(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
+                    tags: ModuleServices::get(TagRepositoryInterface::class),
+                    strategyValidator: ModuleServices::get(FeatureAccessStrategyValidator::class),
                 ),
             ],
             UpdateFeatureFlag::class => [
                 'constructor' => static fn() => new UpdateFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
-                    tags: ModuleServices::getTagRepository(),
-                    strategyValidator: ModuleServices::getFeatureAccessStrategyValidator(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
+                    tags: ModuleServices::get(TagRepositoryInterface::class),
+                    strategyValidator: ModuleServices::get(FeatureAccessStrategyValidator::class),
                 ),
             ],
             DeleteFeatureFlag::class => [
                 'constructor' => static fn() => new DeleteFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             SetFeatureFlagEnabled::class => [
                 'constructor' => static fn() => new SetFeatureFlagEnabled(
-                    repository: ModuleServices::getFeatureFlagRepository(),
-                ),
-            ],
-            GetFeatureFlag::class => [
-                'constructor' => static fn() => new GetFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             FindFeatureFlag::class => [
                 'constructor' => static fn() => new FindFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             ListFeatureFlags::class => [
                 'constructor' => static fn() => new ListFeatureFlags(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             EvaluateFeatureFlag::class => [
                 'constructor' => static fn() => new EvaluateFeatureFlag(
-                    features: ModuleServices::getFeatureFlagRepository(),
-                    rules: ModuleServices::getRuleRegistry(),
-                    strategies: ModuleServices::getFeatureAccessStrategyRegistry(),
-                    contextProvider: ModuleServices::getFeatureContextProvider(),
+                    features: ModuleServices::get(FeatureFlagRepositoryInterface::class),
+                    rules: ModuleServices::get(FeatureRuleRegistryInterface::class),
+                    strategies: ModuleServices::get(FeatureAccessStrategyRegistryInterface::class),
+                    contextProvider: ModuleServices::get(FeatureContextProviderInterface::class),
                 ),
             ],
             TagService::class => [
                 'constructor' => static fn() => new TagService(
-                    tagRepository: ModuleServices::getTagRepository(),
-                    featureFlagRepository: ModuleServices::getFeatureFlagRepository(),
-                    transactionManager: ModuleServices::getTransactionManager(),
+                    tagRepository: ModuleServices::get(TagRepositoryInterface::class),
+                    featureFlagRepository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
+                    transactionManager: ModuleServices::get(TransactionManagerInterface::class),
                 ),
             ],
             FeatureAccessStrategyValidator::class => [
                 'constructor' => static fn() => new FeatureAccessStrategyValidator(
-                    registry: ModuleServices::getFeatureAccessStrategyRegistry(),
+                    registry: ModuleServices::get(FeatureAccessStrategyRegistryInterface::class),
                 ),
             ],
             StrategyCatalog::class => [
                 'constructor' => static fn() => new StrategyCatalog(
-                    registry: ModuleServices::getStrategyRegistry(),
+                    registry: ModuleServices::get(StrategyRegistryInterface::class),
+                ),
+            ],
+            FeatureFlagPresenter::class => [
+                'constructor' => static fn() => new FeatureFlagPresenter(
+                    tags: ModuleServices::get(TagRepositoryInterface::class),
+                    users: ModuleServices::get(UserRepositoryInterface::class),
+                ),
+            ],
+            StrategyConfigurationValidator::class => [
+                'constructor' => static fn() => new StrategyConfigurationValidator(
+                    registry: ModuleServices::get(StrategyRegistryInterface::class),
+                ),
+            ],
+            FeatureFlagInputMapper::class => [
+                'className' => FeatureFlagInputMapper::class,
+            ],
+            FeatureFlagFactory::class => [
+                'constructor' => static fn() => new FeatureFlagFactory(
+                    validator: ModuleServices::get(StrategyConfigurationValidator::class),
+                    mapper: ModuleServices::get(FeatureFlagInputMapper::class),
                 ),
             ],
             ViewOptionsService::class => [
                 'constructor' => static fn() => new ViewOptionsService(
-                    options: ModuleServices::getUserOptionsRepository(),
+                    options: ModuleServices::get(UserOptionsRepositoryInterface::class),
                 ),
             ],
             'sholokhov.action.factory' => [
@@ -196,12 +219,12 @@ return [
             ],
             ActionFactory::FEATURE_TOGGLE_SERVICE_ID => [
                 'constructor' => static fn() => new SetFeatureFlagEnabled(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             ActionFactory::FEATURE_DELETE_SERVICE_ID => [
                 'constructor' => static fn() => new DeleteFeatureFlag(
-                    repository: ModuleServices::getFeatureFlagRepository(),
+                    repository: ModuleServices::get(FeatureFlagRepositoryInterface::class),
                 ),
             ],
             ModulePermissionInterface::class => [

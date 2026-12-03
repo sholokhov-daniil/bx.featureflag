@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace Sholokhov\Featureflag\Domain\Repository\Criteria;
 
 use InvalidArgumentException;
-use Sholokhov\Featureflag\Domain\Repository\Criteria\Tag\TagSort;
 
 /**
  * Критерии поиска тегов
  */
 final readonly class TagCriteria
 {
+    /** @param list<int> $ids */
     public function __construct(
         public ?int $id = null,
         public ?string $name = null,
-        public TagSort $sort = TagSort::SortAscNameAscIdAsc,
         public ?int $limit = null,
         public int $offset = 0,
+        public array $ids = [],
     )
     {
         if ($limit !== null && $limit < 1) {
@@ -28,6 +28,12 @@ final readonly class TagCriteria
 
         if ($id !== null && $id < 1) {
             throw new InvalidArgumentException('ID must be greater than zero');
+        }
+
+        foreach ($ids as $requestedId) {
+            if ($requestedId < 1) {
+                throw new InvalidArgumentException('IDs must be greater than zero');
+            }
         }
 
         if ($offset < 0) {

@@ -23,12 +23,12 @@ final readonly class EvaluateFeatureFlag
     public function execute(string $code): bool
     {
         $feature = $this->features->findByCode($code);
-        if ($feature === null || !$feature->isEnabled()) {
+        if ($feature === null || !$feature->enabled) {
             return false;
         }
 
         $rules = $this->rules->forFeature($code);
-        $strategies = $feature->getStrategies();
+        $strategies = $feature->strategies;
         if ($rules === [] && $strategies === []) {
             return true;
         }

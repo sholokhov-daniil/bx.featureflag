@@ -7,9 +7,9 @@ use Throwable;
 use Bitrix\Main\Error;
 use Bitrix\Main\Result;
 use Sholokhov\Featureflag\Presentation\Admin\Form\Field\FieldInterface;
-use Sholokhov\Featureflag\Presentation\Admin\Form\Field\Normalizer\ListNormalizer;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\FeatureStrategyInterface;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyAvailability;
+use Sholokhov\Featureflag\Presentation\Validation\InvalidStrategyConfiguration;
 
 /**
  * Базовый класс для встроенных стратегий доступа.
@@ -18,31 +18,6 @@ use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyAvailability;
  */
 abstract class AbstractStrategy implements FeatureStrategyInterface
 {
-    /**
-     * Разбивает строку или массив на уникальный список непустых значений.
-     *
-     * @param mixed $value
-     * @return string[]
-     */
-    protected function splitValues(mixed $value): array
-    {
-        return ListNormalizer::strings($value);
-    }
-
-    /**
-     * Нормализует список положительных идентификаторов.
-     *
-     * @param mixed $value
-     * @return int[]
-     */
-    protected function normalizePositiveIds(mixed $value): array
-    {
-        return array_values(array_filter(
-            ListNormalizer::positiveIntegers($value),
-            static fn(mixed $id): bool => is_int($id)
-        ));
-    }
-
     /**
      * Проверяет, доступна ли стратегия в текущем окружении.
      *
@@ -62,24 +37,19 @@ abstract class AbstractStrategy implements FeatureStrategyInterface
      * Валидирует и нормализует конфигурацию через описание свойств стратегии.
      *
      * @param array<string, mixed> $config
-     * @return Result
+     * @return array<string, mixed>
      */
-    public function normalizeConfig(array $config): Result
+    public function normalizeConfig(array $config): array
     {
-        $availability = $this->getAvailability();
-        if (!$availability->isAvailable()) {
-            return $this->error($this->getUnavailableMessage($availability));
-        }
-
         $result = new Result();
         $normalizedConfig = [];
 
         try {
             $fields = $this->getFieldsByCode();
         } catch (Throwable $exception) {
-            return $this->error($this->getUnavailableMessage(
+            throw new InvalidStrategyConfiguration($this->error($this->getUnavailableMessage(
                 StrategyAvailability::unavailable($exception->getMessage())
-            ));
+            ))->getErrors());
         }
 
         foreach ($fields as $code => $field) {
@@ -94,15 +64,15 @@ abstract class AbstractStrategy implements FeatureStrategyInterface
         }
 
         if (!$result->isSuccess()) {
-            return $result;
+            throw new InvalidStrategyConfiguration($result->getErrors());
         }
 
         $configResult = $this->validateNormalizedConfig($normalizedConfig);
         if (!$configResult->isSuccess()) {
-            return $configResult;
+            throw new InvalidStrategyConfiguration($configResult->getErrors());
         }
 
-        return $this->success($normalizedConfig);
+        return $normalizedConfig;
     }
 
     /**
@@ -187,16 +157,4 @@ abstract class AbstractStrategy implements FeatureStrategyInterface
         ]));
     }
 
-    /**
-     * Создаёт успешный Result с нормализованной конфигурацией.
-     *
-     * @param array<string, mixed> $config
-     * @return Result
-     */
-    protected function success(array $config): Result
-    {
-        return (new Result())->setData([
-            'config' => $config,
-        ]);
-    }
 }

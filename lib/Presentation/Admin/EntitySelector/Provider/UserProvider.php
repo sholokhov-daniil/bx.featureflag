@@ -3,25 +3,15 @@
 namespace Sholokhov\Featureflag\Presentation\Admin\EntitySelector\Provider;
 
 
-use Bitrix\Main\DI\ServiceLocator;
-
-use Bitrix\Main\ObjectNotFoundException;
 use Bitrix\Main\UserTable;
-use Bitrix\UI\EntitySelector\BaseProvider;
-use Bitrix\UI\EntitySelector\Dialog;
 use Bitrix\UI\EntitySelector\Item;
-use Bitrix\UI\EntitySelector\SearchQuery;
-
-use Psr\Container\NotFoundExceptionInterface;
 
 /**
  * Простой provider пользователей без интеграций Bitrix24.
  */
-class UserProvider extends BaseProvider
+class UserProvider extends AbstractEntityProvider
 {
     public const string ENTITY_ID = 'sholokhov.featureflag.user';
-    private const int DEFAULT_LIMIT = 50;
-    private const int MAX_LIMIT = 100;
 
     /**
      * @param array<string, mixed> $options
@@ -32,100 +22,9 @@ class UserProvider extends BaseProvider
         $this->prepareOptions($options);
     }
 
-    /**
-     * Проверяет, можно ли использовать provider.
-     *
-     * @return bool
-     * @throws ObjectNotFoundException
-     * @throws NotFoundExceptionInterface
-     */
-    public function isAvailable(): bool
+    protected function activeOption(): string
     {
-        return ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\Port\ModulePermissionInterface::class)->canRead();
-    }
-
-    /**
-     * Возвращает элементы по ID.
-     *
-     * @param array<int, int|string> $ids
-     * @return Item[]
-     */
-    public function getItems(array $ids): array
-    {
-        $userIds = $this->prepareUserIds($ids);
-        if ($userIds === []) {
-            return [];
-        }
-
-        return $this->makeItems($this->getUsers([
-            'ids' => $userIds,
-            'activeUsers' => null,
-            'limit' => null,
-        ]));
-    }
-
-    /**
-     * Возвращает выбранные элементы по ID.
-     *
-     * @param array<int, int|string> $ids
-     * @return Item[]
-     */
-    public function getSelectedItems(array $ids): array
-    {
-        return $this->getItems($ids);
-    }
-
-    /**
-     * Заполняет диалог начальными пользователями.
-     *
-     * @param Dialog $dialog
-     * @return void
-     */
-    public function fillDialog(Dialog $dialog): void
-    {
-        if (!$this->getOption('fillDialog', true)) {
-            return;
-        }
-
-        $dialog->loadPreselectedItems();
-        foreach ($dialog->getItemCollection() as $item) {
-            $dialog->addRecentItem($item);
-        }
-
-        $users = $this->getUsers([
-            'activeUsers' => true,
-            'limit' => $this->getOption('limit', self::DEFAULT_LIMIT),
-        ]);
-
-        $dialog->addRecentItems($this->makeItems($users));
-    }
-
-    /**
-     * Выполняет поиск пользователей.
-     *
-     * @param SearchQuery $searchQuery
-     * @param Dialog $dialog
-     * @return void
-     */
-    public function doSearch(SearchQuery $searchQuery, Dialog $dialog): void
-    {
-        $query = trim($searchQuery->getQuery());
-        if ($query === '') {
-            return;
-        }
-
-        $limit = $this->getOption('searchLimit', self::MAX_LIMIT);
-        $users = $this->getUsers([
-            'activeUsers' => true,
-            'search' => $query,
-            'limit' => $limit,
-        ]);
-
-        if (count($users) >= $limit) {
-            $searchQuery->setCacheable(false);
-        }
-
-        $dialog->addItems($this->makeItems($users));
+        return 'activeUsers';
     }
 
     /**
@@ -134,7 +33,7 @@ class UserProvider extends BaseProvider
      * @param array<string, mixed> $options
      * @return array<int, array<string, mixed>>
      */
-    private function getUsers(array $options = []): array
+    protected function getRecords(array $options = []): array
     {
         $filter = $this->getUserFilter($options);
 
@@ -168,7 +67,7 @@ class UserProvider extends BaseProvider
             return [];
         }
 
-        $ids = $this->prepareUserIds($options['ids'] ?? []);
+        $ids = $this->prepareIds($options['ids'] ?? []);
         if (count($ids) > 1) {
             $sort = array_flip($ids);
             usort($users, static fn(array $first, array $second): int => (
@@ -197,7 +96,7 @@ class UserProvider extends BaseProvider
             $filter['=ACTIVE'] = $activeUsers ? 'Y' : 'N';
         }
 
-        $ids = $this->prepareUserIds($options['ids'] ?? []);
+        $ids = $this->prepareIds($options['ids'] ?? []);
         if ($ids !== []) {
             $filter['=ID'] = $ids;
         }
@@ -227,7 +126,7 @@ class UserProvider extends BaseProvider
      * @param array<int, array<string, mixed>> $users
      * @return Item[]
      */
-    private function makeItems(array $users): array
+    protected function makeItems(array $users): array
     {
         return array_map(fn(array $user): Item => $this->makeItem($user), $users);
     }
@@ -309,27 +208,6 @@ class UserProvider extends BaseProvider
         );
 
         return is_array($avatar) && !empty($avatar['src']) ? (string)$avatar['src'] : null;
-    }
-
-    /**
-     * Нормализует список ID пользователей.
-     *
-     * @param mixed $items
-     * @return int[]
-     */
-    private function prepareUserIds(mixed $items): array
-    {
-        $items = is_array($items) ? $items : [$items];
-        $ids = [];
-
-        foreach ($items as $item) {
-            $id = (int)$item;
-            if ($id > 0) {
-                $ids[] = $id;
-            }
-        }
-
-        return array_values(array_unique($ids));
     }
 
     /**

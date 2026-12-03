@@ -46,6 +46,10 @@ final class FeatureFlagMapper
             tagId: ($tagId = $entity->get(FeatureTable::FIELD_TAG_ID)) === null ? null : (int)$tagId,
             removePlannedAt: $this->toDomainDate($entity->get(FeatureTable::REMOVE_PLANNED_AT)),
             strategies: (array)$entity->get(FeatureTable::FIELD_STRATEGIES),
+            dateCreate: $this->toDomainDate($entity->get(FeatureTable::FIELD_DATE_CREATE)),
+            dateUpdate: $this->toDomainDate($entity->get(FeatureTable::FIELD_DATE_UPDATE)),
+            createdBy: ($createdBy = $entity->get(FeatureTable::FIELD_CREATED_BY)) === null ? null : (int)$createdBy,
+            updatedBy: ($updatedBy = $entity->get(FeatureTable::FIELD_UPDATED_BY)) === null ? null : (int)$updatedBy,
         );
     }
 
@@ -65,17 +69,21 @@ final class FeatureFlagMapper
     public function toPersistence(FeatureFlag $flag): array
     {
         return [
-            FeatureTable::FIELD_NAME => $flag->getName(),
-            FeatureTable::FIELD_DESCRIPTION => $flag->getDescription(),
-            FeatureTable::FIELD_ENABLED => $flag->isEnabled(),
-            FeatureTable::FIELD_TAG_ID => $flag->getTagId(),
-            FeatureTable::REMOVE_PLANNED_AT => $this->toPersistenceDate($flag->getRemovePlannedAt()),
-            FeatureTable::FIELD_STRATEGIES => $flag->getStrategies(),
+            FeatureTable::FIELD_NAME => $flag->name,
+            FeatureTable::FIELD_DESCRIPTION => $flag->description,
+            FeatureTable::FIELD_ENABLED => $flag->enabled,
+            FeatureTable::FIELD_TAG_ID => $flag->tagId,
+            FeatureTable::REMOVE_PLANNED_AT => $this->toPersistenceDate($flag->removePlannedAt),
+            FeatureTable::FIELD_STRATEGIES => $flag->strategies,
         ];
     }
 
     private function toDomainDate(mixed $value): ?DateTimeImmutable
     {
+        if ($value instanceof \Bitrix\Main\Type\Date) {
+            return new DateTimeImmutable($value->format('Y-m-d H:i:sP'));
+        }
+
         if (!$value instanceof DateTimeInterface) {
             return null;
         }
@@ -87,6 +95,6 @@ final class FeatureFlagMapper
     {
         return $value === null
             ? null
-            : \Bitrix\Main\Type\DateTime::createFromPhp($value);
+            : \Bitrix\Main\Type\DateTime::createFromPhp(\DateTime::createFromImmutable($value));
     }
 }

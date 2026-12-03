@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Presentation\Http\Controller;
 
-
-use Bitrix\Main\DI\ServiceLocator;
-use Bitrix\Main\Context;
-use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
-use Bitrix\Main\Engine\AutoWire\ExactParameter;
-use Bitrix\Main\Engine\AutoWire\Parameter;
-use Bitrix\Main\Engine\Controller;
-use Bitrix\Main\Error;
-use Bitrix\Main\Validation\ValidationException;
+use Bitrix\Main\Diag\Debug;
+use Sholokhov\Featureflag\Application\Services\ViewOptionsService;
+use Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag;
+use Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag;
+use Sholokhov\Featureflag\Application\UseCase\ListFeatureFlags;
+use Sholokhov\Featureflag\Application\UseCase\SetFeatureFlagEnabled;
+use Sholokhov\Featureflag\Application\UseCase\UpdateFeatureFlag;
+use Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog;
+use Throwable;
 use Exception;
 use InvalidArgumentException;
 use Override;
 use ReflectionParameter;
+
+use Sholokhov\Featureflag\Application\Port\ModulePermissionInterface;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag as FeatureFlagEntity;
 use Sholokhov\Featureflag\Domain\Exception\DuplicateFeatureFlagCode;
 use Sholokhov\Featureflag\Domain\Exception\EntityNotFound;
@@ -27,18 +29,27 @@ use Sholokhov\Featureflag\Presentation\Http\Middleware\ReadAccessMiddleware;
 use Sholokhov\Featureflag\Presentation\Http\Middleware\WriteAccessMiddleware;
 use Sholokhov\Featureflag\Application\Exception\PersistenceFailure;
 use Sholokhov\Featureflag\Presentation\Http\Request\RequestFeatureFlag;
-use Sholokhov\Featureflag\Presentation\Http\Response\Feature\FeatureResponse;
+use Sholokhov\Featureflag\Presentation\Http\Request\FeatureToggleRequest;
+use Sholokhov\Featureflag\Presentation\Http\Query\FeatureFlagPresenter;
 use Sholokhov\Featureflag\Presentation\Http\Response\Feature\ToggleResponse;
-use Sholokhov\Featureflag\Presentation\Http\Validation\StrategyConfigurationValidator;
-use Throwable;
+use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
+use Sholokhov\Featureflag\Presentation\Validation\InvalidStrategyConfiguration;
 
-/** HTTP adapter for the admin feature flag use cases. */
+use Bitrix\Main\DI\ServiceLocator;
+use Bitrix\Main\Context;
+use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
+use Bitrix\Main\Engine\AutoWire\ExactParameter;
+use Bitrix\Main\Engine\AutoWire\Parameter;
+use Bitrix\Main\Engine\Controller;
+use Bitrix\Main\Error;
+use Bitrix\Main\Validation\ValidationException;
+
 class FeatureFlag extends Controller
 {
     #[Override]
     public function configureActions(): array
     {
-        $permission = ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\Port\ModulePermissionInterface::class);
+        $permission = ServiceLocator::getInstance()->get(ModulePermissionInterface::class);
         $writeConfig = ['+prefilters' => [new WriteAccessMiddleware($permission)]];
         $readConfig = ['+prefilters' => [new ReadAccessMiddleware($permission)]];
 
@@ -54,6 +65,10 @@ class FeatureFlag extends Controller
         ];
     }
 
+    /**
+     * @return ExactParameter
+     * @throws BinderArgumentException
+     */
     #[Override]
     public function getPrimaryAutoWiredParameter(): ExactParameter
     {
@@ -64,6 +79,9 @@ class FeatureFlag extends Controller
         );
     }
 
+    /**
+     * @return Parameter[]
+     */
     #[Override]
     public function getAutoWiredParameters(): array
     {
@@ -74,45 +92,59 @@ class FeatureFlag extends Controller
 
         return [
             new Parameter(
-                \Sholokhov\Featureflag\Application\UseCase\ListFeatureFlags::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\ListFeatureFlags::class),
+                ListFeatureFlags::class,
+                static fn() => ServiceLocator::getInstance()->get(ListFeatureFlags::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag::class),
+                CreateFeatureFlag::class,
+                static fn() => ServiceLocator::getInstance()->get(CreateFeatureFlag::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Application\UseCase\UpdateFeatureFlag::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\UpdateFeatureFlag::class),
+                UpdateFeatureFlag::class,
+                static fn() => ServiceLocator::getInstance()->get(UpdateFeatureFlag::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag::class),
+                DeleteFeatureFlag::class,
+                static fn() => ServiceLocator::getInstance()->get(DeleteFeatureFlag::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Application\UseCase\SetFeatureFlagEnabled::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\SetFeatureFlagEnabled::class),
+                SetFeatureFlagEnabled::class,
+                static fn() => ServiceLocator::getInstance()->get(SetFeatureFlagEnabled::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog::class),
+                StrategyCatalog::class,
+                static fn() => ServiceLocator::getInstance()->get(StrategyCatalog::class),
             ),
             new Parameter(
-                \Sholokhov\Featureflag\Application\Services\ViewOptionsService::class,
-                static fn() => ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\Services\ViewOptionsService::class),
+                ViewOptionsService::class,
+                static fn() => ServiceLocator::getInstance()->get(ViewOptionsService::class),
             ),
             new Parameter(
-                StrategyConfigurationValidator::class,
-                static fn() => new StrategyConfigurationValidator(ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface::class)),
+                FeatureFlagFactory::class,
+                static fn() => ServiceLocator::getInstance()->get(FeatureFlagFactory::class),
+            ),
+            new Parameter(
+                FeatureFlagPresenter::class,
+                static fn() => ServiceLocator::getInstance()->get(FeatureFlagPresenter::class),
             ),
             new ValidationParameter(
                 RequestFeatureFlag::class,
                 static fn() => RequestFeatureFlag::fromRequest($request),
                 $addValidationErrors,
             ),
+            new ValidationParameter(
+                FeatureToggleRequest::class,
+                static fn() => FeatureToggleRequest::fromRequest($request),
+                $addValidationErrors,
+            ),
         ];
     }
 
+    /**
+     * @param ValidationException $e
+     *
+     * @return void
+     */
     #[Override]
     protected function runProcessingValidationException(ValidationException $e): void
     {
@@ -120,6 +152,11 @@ class FeatureFlag extends Controller
         parent::runProcessingValidationException($e);
     }
 
+    /**
+     * @param \Error $error
+     *
+     * @return void
+     */
     #[Override]
     protected function runProcessingError(\Error $error): void
     {
@@ -127,6 +164,11 @@ class FeatureFlag extends Controller
         parent::runProcessingError($error);
     }
 
+    /**
+     * @param Exception $e
+     *
+     * @return void
+     */
     #[Override]
     protected function runProcessingException(Exception $e): void
     {
@@ -137,6 +179,11 @@ class FeatureFlag extends Controller
         parent::runProcessingException($e);
     }
 
+    /**
+     * @param BinderArgumentException $e
+     *
+     * @return void
+     */
     #[Override]
     protected function runProcessingBinderThrowable(BinderArgumentException $e): void
     {
@@ -152,35 +199,41 @@ class FeatureFlag extends Controller
         parent::runProcessingBinderThrowable($e);
     }
 
-    public function listAction(\Sholokhov\Featureflag\Application\UseCase\ListFeatureFlags $useCase): array
+    /**
+     * @param ListFeatureFlags     $action
+     * @param FeatureFlagPresenter $presenter
+     *
+     * @return array
+     */
+    public function listAction(ListFeatureFlags $action, FeatureFlagPresenter $presenter): array
     {
-        $features = $useCase->execute(new FeatureFlagCriteria(
+        $iterator = $action->execute(new FeatureFlagCriteria(
             sort: FeatureFlagSort::CreatedAtDescNameAsc,
         ));
 
-        return ['items' => array_map(
-            static fn(FeatureFlagEntity $feature): FeatureResponse => FeatureResponse::fromEntity($feature),
-            iterator_to_array($features, false),
-        )];
+        return ['items' => $presenter->present($iterator)];
     }
 
-    public function getAction(FeatureFlagEntity $feature): FeatureResponse
+    /**
+     * @param FeatureFlagEntity    $feature
+     * @param FeatureFlagPresenter $presenter
+     *
+     * @return array
+     */
+    public function getAction(FeatureFlagEntity $feature, FeatureFlagPresenter $presenter): array
     {
-        return FeatureResponse::fromEntity($feature);
+        return $presenter->present([$feature])[0];
     }
 
     public function createAction(
         RequestFeatureFlag $request,
-        \Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag $useCase,
-        StrategyConfigurationValidator $strategyValidator,
-    ): ?FeatureResponse {
+        CreateFeatureFlag $useCase,
+        FeatureFlagFactory $factory,
+        FeatureFlagPresenter $presenter,
+    ): ?array {
         try {
-            $feature = $this->toFeatureEntity($request, $strategyValidator);
-            if ($feature === null) {
-                return null;
-            }
-
-            return FeatureResponse::fromEntity($useCase->execute($feature));
+            $feature = $factory->create($request->toInput());
+            return $presenter->present([$useCase->execute($feature)])[0];
         } catch (Throwable $exception) {
             $this->addApplicationError($exception);
             return null;
@@ -189,16 +242,13 @@ class FeatureFlag extends Controller
 
     public function updateAction(
         RequestFeatureFlag $request,
-        \Sholokhov\Featureflag\Application\UseCase\UpdateFeatureFlag $useCase,
-        StrategyConfigurationValidator $strategyValidator,
-    ): ?FeatureResponse {
+        UpdateFeatureFlag $useCase,
+        FeatureFlagFactory $factory,
+        FeatureFlagPresenter $presenter,
+    ): ?array {
         try {
-            $feature = $this->toFeatureEntity($request, $strategyValidator);
-            if ($feature === null) {
-                return null;
-            }
-
-            return FeatureResponse::fromEntity($useCase->execute($feature));
+            $feature = $factory->create($request->toInput());
+            return $presenter->present([$useCase->execute($feature)])[0];
         } catch (Throwable $exception) {
             $this->addApplicationError($exception);
             return null;
@@ -207,10 +257,10 @@ class FeatureFlag extends Controller
 
     public function deleteAction(
         FeatureFlagEntity $feature,
-        \Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag $useCase,
+        DeleteFeatureFlag $useCase,
     ): void {
         try {
-            $useCase->execute($feature->getCode());
+            $useCase->execute($feature->code);
         } catch (Throwable $exception) {
             $this->addApplicationError($exception);
         }
@@ -218,27 +268,31 @@ class FeatureFlag extends Controller
 
     public function toggleAction(
         FeatureFlagEntity $feature,
-        bool $enabled,
-        \Sholokhov\Featureflag\Application\UseCase\SetFeatureFlagEnabled $useCase,
+        ?FeatureToggleRequest $request,
+        SetFeatureFlagEnabled $useCase,
     ): ?ToggleResponse {
-        try {
-            $updated = $useCase->execute($feature->getCode(), $enabled);
+        if ($request === null || $request->enabled === null) {
+            return null;
+        }
 
-            return new ToggleResponse(enabled: $updated->isEnabled());
+        try {
+            $updated = $useCase->execute($feature->code, $request->enabled);
+
+            return new ToggleResponse(enabled: $updated->enabled);
         } catch (Throwable $exception) {
             $this->addApplicationError($exception);
             return null;
         }
     }
 
-    public function strategyListAction(\Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog $catalog): array
+    public function strategyListAction(StrategyCatalog $catalog): array
     {
         return ['items' => $catalog->all()];
     }
 
     public function saveViewOptionsAction(
         string $displayMode,
-        \Sholokhov\Featureflag\Application\Services\ViewOptionsService $service,
+        ViewOptionsService $service,
     ): ?array {
         try {
             return $service->saveViewOptions($displayMode);
@@ -250,6 +304,11 @@ class FeatureFlag extends Controller
 
     private function addApplicationError(Throwable $exception): void
     {
+        if ($exception instanceof InvalidStrategyConfiguration) {
+            $this->addErrors($exception->getErrors());
+            return;
+        }
+
         if ($exception instanceof DuplicateFeatureFlagCode) {
             $this->addError(new Error('Флаг с таким кодом уже существует', 'DUPLICATE_CODE', ['field' => 'code']));
             return;
@@ -271,22 +330,6 @@ class FeatureFlag extends Controller
         }
 
         $this->addError(new Error('Внутренняя ошибка модуля', 'INTERNAL_ERROR'));
-    }
-
-    private function toFeatureEntity(
-        RequestFeatureFlag $request,
-        StrategyConfigurationValidator $validator,
-    ): ?FeatureFlagEntity
-    {
-        $result = $validator->validateBulk($request->strategies);
-        if (!$result->isSuccess()) {
-            $this->addErrors($result->getErrors());
-            return null;
-        }
-
-        $strategies = $result->getData()['strategies'] ?? [];
-
-        return $request->toEntity(is_array($strategies) ? $strategies : []);
     }
 
     private function setStatusCode(int $statusCode): void

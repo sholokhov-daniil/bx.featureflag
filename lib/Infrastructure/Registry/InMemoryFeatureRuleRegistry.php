@@ -7,7 +7,7 @@ namespace Sholokhov\Featureflag\Infrastructure\Registry;
 use Sholokhov\Featureflag\Domain\Rule\FeatureRuleInterface;
 use Sholokhov\Featureflag\Domain\Rule\FeatureRuleRegistryInterface;
 
-/** In-memory adapter with aliases for the older public registry API. */
+/** In-memory implementation of the feature-rule registry port. */
 final class InMemoryFeatureRuleRegistry implements FeatureRuleRegistryInterface
 {
     /** @var list<FeatureRuleInterface> */
@@ -35,15 +35,4 @@ final class InMemoryFeatureRuleRegistry implements FeatureRuleRegistryInterface
         ));
     }
 
-    /** @return list<FeatureRuleInterface> */
-    public function getRules(): array
-    {
-        return $this->all();
-    }
-
-    /** @return list<FeatureRuleInterface> */
-    public function getByCode(string $code): array
-    {
-        return $this->forFeature($code);
-    }
 }

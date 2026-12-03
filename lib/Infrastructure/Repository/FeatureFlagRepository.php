@@ -70,7 +70,7 @@ final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, Log
     {
         try {
             $result = $this->dataManager::add(
-                $this->mapper->toPersistence($flag) + [FeatureTable::FIELD_CODE => $flag->getCode()]
+                $this->mapper->toPersistence($flag) + [FeatureTable::FIELD_CODE => $flag->code]
             );
 
             if (!$result->isSuccess()) {
@@ -79,11 +79,11 @@ final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, Log
 
             return $this->mapper->toDomain($result->getObject());
         } catch (DuplicateEntryException $exception) {
-            throw new DuplicateFeatureFlagCode($flag->getCode());
+            throw new DuplicateFeatureFlagCode($flag->code);
         } catch (PersistenceFailure $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            $this->logger?->error('Unable to create feature flag', ['code' => $flag->getCode(), 'exception' => $exception]);
+            $this->logger?->error('Unable to create feature flag', ['code' => $flag->code, 'exception' => $exception]);
             throw new PersistenceFailure('Unable to create feature flag', previous: $exception);
         }
     }
@@ -92,7 +92,7 @@ final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, Log
     {
         try {
             $result = $this->dataManager::update(
-                $flag->getCode(),
+                $flag->code,
                 $this->mapper->toPersistence($flag),
             );
 
@@ -104,7 +104,7 @@ final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, Log
         } catch (PersistenceFailure $exception) {
             throw $exception;
         } catch (Throwable $exception) {
-            $this->logger?->error('Unable to update feature flag', ['code' => $flag->getCode(), 'exception' => $exception]);
+            $this->logger?->error('Unable to update feature flag', ['code' => $flag->code, 'exception' => $exception]);
             throw new PersistenceFailure('Unable to update feature flag', previous: $exception);
         }
     }

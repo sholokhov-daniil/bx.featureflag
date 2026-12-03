@@ -4,7 +4,9 @@ use Bitrix\Main\Loader;
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Main\UI\Extension;
 use Bitrix\Main\Web\Json;
-use Sholokhov\Featureflag\Infrastructure\DI\ModuleServices;
+use Sholokhov\Featureflag\Application\Port\ModulePermissionInterface;
+use Sholokhov\Featureflag\Application\Services\ViewOptionsService;
+use Sholokhov\Featureflag\Bootstrap\ModuleServices;
 
 require_once $_SERVER['DOCUMENT_ROOT'] . '/bitrix/modules/main/include/prolog_admin_before.php';
 
@@ -12,7 +14,8 @@ Loc::loadMessages(__FILE__);
 
 global $APPLICATION;
 
-if (!ModuleServices::getModulePermission()->canRead()) {
+$permission = ModuleServices::get(ModulePermissionInterface::class);
+if (!$permission->canRead()) {
     $APPLICATION->AuthForm(Loc::getMessage('ACCESS_DENIED'));
 }
 
@@ -30,7 +33,7 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
     return;
 }
 
-if (!ModuleServices::getModulePermission()->canRead()) {
+if (!$permission->canRead()) {
     CAdminMessage::ShowMessage([
             'TYPE' => 'ERROR',
             'MESSAGE' => Loc::getMessage('SHOLOKHOV_FEATUREFLAG_ACCESS_DENIED'),
@@ -42,12 +45,12 @@ if (!ModuleServices::getModulePermission()->canRead()) {
 
 Extension::load('sholokhov.featureflag.admin');
 
-$viewOptions = ModuleServices::getViewOptionsService()->getViewOptions();
+$viewOptions = ModuleServices::get(ViewOptionsService::class)->getViewOptions();
 
 $bootstrap = [
     'view' => 'flags',
     'langId' => LANGUAGE_ID,
-    'canWrite' => ModuleServices::getModulePermission()->canWrite(),
+    'canWrite' => $permission->canWrite(),
     'viewOptions' => $viewOptions['viewOptions'] ?? [],
     'actions' => [
         'list' => 'sholokhov:featureflag.FeatureFlag.list',

@@ -55,6 +55,13 @@ final class TagRepository implements TagRepositoryInterface
         return $this->findOne(new TagCriteria(id: $id));
     }
 
+    public function findByIds(array $ids): iterable
+    {
+        $ids = array_values(array_unique($ids));
+
+        return $ids === [] ? [] : $this->find(new TagCriteria(ids: $ids));
+    }
+
     public function create(Tag $tag): Tag
     {
         try {

@@ -25,13 +25,13 @@ final readonly class FeatureResponse implements Arrayable
     public static function fromEntity(FeatureFlag $feature): self
     {
         return new self(
-            code: $feature->getCode(),
-            name: $feature->getName(),
-            description: $feature->getDescription(),
-            enabled: $feature->isEnabled(),
-            tagId: $feature->getTagId(),
-            removePlannedAt: $feature->getRemovePlannedAt()?->format('d.m.Y') ?? '',
-            strategies: $feature->getStrategies(),
+            code: $feature->code,
+            name: $feature->name,
+            description: $feature->description,
+            enabled: $feature->enabled,
+            tagId: $feature->tagId,
+            removePlannedAt: $feature->removePlannedAt?->format('d.m.Y') ?? '',
+            strategies: $feature->strategies,
         );
     }
 

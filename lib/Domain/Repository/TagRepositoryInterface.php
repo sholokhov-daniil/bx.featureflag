@@ -38,6 +38,14 @@ interface TagRepositoryInterface
     public function findById(int $id): ?Tag;
 
     /**
+     * Возвращает теги с указанными идентификаторами.
+     *
+     * @param list<int> $ids
+     * @return iterable<Tag>
+     */
+    public function findByIds(array $ids): iterable;
+
+    /**
      * Производит создание нового тега фича-флага
      *
      * @param Tag $tag

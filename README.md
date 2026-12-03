@@ -176,10 +176,10 @@ Loader::includeModule('sholokhov.featureflag');
 ## Регистрация feature flag
 
 ```php
-use Sholokhov\Featureflag\DTO\FeatureFlagPayload;
+use Sholokhov\Featureflag\Presentation\Facade\FeatureFlagInput;
 use Sholokhov\Featureflag\Feature;
 
-Feature::register(new FeatureFlagPayload(
+Feature::register(new FeatureFlagInput(
     code: 'crm.application.v2',
     name: 'Новая карточка заявки',
     description: 'Переключатель новой версии карточки заявки',

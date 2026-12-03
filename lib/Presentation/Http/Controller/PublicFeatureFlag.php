@@ -3,13 +3,9 @@
 namespace Sholokhov\Featureflag\Presentation\Http\Controller;
 
 
-use Bitrix\Main\DI\ServiceLocator;
-use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
-
 use Bitrix\Main\Engine\Controller;
-use Bitrix\Main\Engine\AutoWire\ExactParameter;
 use Bitrix\Main\Engine\ActionFilter\Authentication;
-use Bitrix\Main\Engine\AutoWire\BinderArgumentException;
+use Sholokhov\Featureflag\Presentation\Facade\Feature;
 
 class PublicFeatureFlag extends Controller
 {
@@ -27,39 +23,13 @@ class PublicFeatureFlag extends Controller
         ];
     }
 
-    /**
-     * @return ExactParameter
-     * @throws BinderArgumentException
-     */
-    public function getPrimaryAutoWiredParameter(): ExactParameter
+    public function getAction(): array
     {
-        return new ExactParameter(
-            FeatureFlag::class,
-            'feature',
-            static fn($className, $code): ?FeatureFlag => is_string($code)
-                ? ServiceLocator::getInstance()->get(\Sholokhov\Featureflag\Application\UseCase\FindFeatureFlag::class)->execute($code)
-                : null,
-        );
-    }
-
-    /**
-     * Возвращает информацию по кешу
-     *
-     * @param FeatureFlag|null $feature
-     * @return array
-     */
-    public function getAction(?FeatureFlag $feature = null): array
-    {
-        if ($feature) {
-            return [
-                'code' => $feature->getCode(),
-                'enabled' => $feature->isEnabled(),
-            ];
-        }
+        $code = (string)$this->getRequest()->get('code');
 
         return [
-            'code' => (string)$this->getRequest()->get('code'),
-            'enabled' => false
+            'code' => $code,
+            'enabled' => Feature::isEnabled($code),
         ];
     }
 }

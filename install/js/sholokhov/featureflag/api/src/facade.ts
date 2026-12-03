@@ -32,12 +32,7 @@ export class Facade {
      * @param {string} code
      */
     async isDisabled(code: string): Promise<boolean> {
-        try {
-            return !await this.isEnabled(code);
-        } catch (e) {
-            console.error(e);
-            return true;
-        }
+        return !await this.isEnabled(code);
     }
 
     /**

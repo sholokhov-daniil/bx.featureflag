@@ -66,13 +66,10 @@ final class Tag
 
     private function assertValidName(string $name): void
     {
-        if ($this->normalize($name) === '' || mb_strlen($this->normalize($name)) > 255) {
+        $name = trim($name);
+        if ($name === '' || mb_strlen($name) > 255) {
             throw new InvalidArgumentException('Tag name is invalid');
         }
     }
 
-    private function normalize(string $name): string
-    {
-        return trim($name);
-    }
 }

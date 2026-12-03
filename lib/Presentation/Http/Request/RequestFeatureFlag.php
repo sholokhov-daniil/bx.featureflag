@@ -4,17 +4,15 @@ declare(strict_types=1);
 
 namespace Sholokhov\Featureflag\Presentation\Http\Request;
 
-use DateTimeImmutable;
-use InvalidArgumentException;
-use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
-use Sholokhov\Featureflag\Presentation\Http\Request\Normalizer\EnabledValueNormalizer;
-
 use Bitrix\Main\HttpRequest;
 use Bitrix\Main\Validation\Rule\Length;
 use Bitrix\Main\Validation\Rule\InArray;
 use Bitrix\Main\Validation\Rule\Min;
 use Bitrix\Main\Validation\Rule\NotEmpty;
 use Bitrix\Main\Validation\Rule\RegExp;
+use InvalidArgumentException;
+use Sholokhov\Featureflag\Presentation\Http\Request\Normalizer\EnabledValueNormalizer;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 /** HTTP input DTO. It is deliberately separate from the domain entity. */
 final readonly class RequestFeatureFlag
@@ -31,9 +29,8 @@ final readonly class RequestFeatureFlag
         public string $description,
         #[InArray([true, false], strict: true, errorMessage: 'Неправильное значение поля активности')]
         public ?bool $enabled,
-        #[Min(min: 1, errorMessage: 'Неправильное значение тега')]
-        public ?int $tagId,
-        #[RegExp('/^$|^\d{2}\.\d{2}\.\d{4}$/', errorMessage: 'Плановая дата удаления должна быть в формате DD.MM.YYYY')]
+        #[Min(min: 0, errorMessage: 'Неправильное значение тега')]
+        public int $tagId,
         public string $removePlannedAt,
         public array $strategies = [],
     ) {
@@ -42,8 +39,8 @@ final readonly class RequestFeatureFlag
     public static function fromRequest(HttpRequest $request): self
     {
         $tagIdValue = trim((string)$request->get('tagId'));
-        $tagId = $tagIdValue === '' ? null : filter_var($tagIdValue, FILTER_VALIDATE_INT);
-        if ($tagId === false) {
+        $tagId = $tagIdValue === '' ? 0 : filter_var($tagIdValue, FILTER_VALIDATE_INT);
+        if ($tagId === false || ($tagIdValue !== '' && $tagId < 1)) {
             $tagId = -1;
         }
         $enabled = EnabledValueNormalizer::normalize($request->get('enabled'));
@@ -52,32 +49,23 @@ final readonly class RequestFeatureFlag
             code: trim((string)$request->get('code')),
             name: trim((string)$request->get('name')),
             description: trim((string)$request->get('description')),
-            enabled: $enabled ?? false,
+            enabled: $enabled,
             tagId: $tagId,
             removePlannedAt: trim((string)$request->get('removePlannedAt')),
             strategies: (array)$request->get('strategies'),
         );
     }
 
-    public function toEntity(?array $normalizedStrategies = null): FeatureFlag
+    public function toInput(): FeatureFlagData
     {
-        $removePlannedAt = null;
-        if ($this->removePlannedAt !== '') {
-            $removePlannedAt = DateTimeImmutable::createFromFormat('!d.m.Y', $this->removePlannedAt);
-            $dateErrors = DateTimeImmutable::getLastErrors();
-            if ($removePlannedAt === false || ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
-                throw new InvalidArgumentException('Planned removal date is invalid');
-            }
-        }
-
-        return new FeatureFlag(
+        return new FeatureFlagData(
             code: $this->code,
             name: $this->name,
             description: $this->description,
-            enabled: $this->enabled ?? false,
-            tagId: $this->tagId,
-            removePlannedAt: $removePlannedAt,
-            strategies: $normalizedStrategies ?? $this->strategies,
+            enabled: $this->enabled ?? throw new InvalidArgumentException('Неправильное значение поля активности'),
+            tagId: $this->tagId === 0 ? null : $this->tagId,
+            removePlannedAt: $this->removePlannedAt,
+            strategies: $this->strategies,
         );
     }
 }

@@ -7,8 +7,7 @@ namespace Sholokhov\Featureflag\Infrastructure\Persistence;
 /**
  * Поля хранения фича-флагов.
  *
- * Определяет доступные поля ORM-сущности фича-флагов
- * и их символьные идентификаторы.
+ * Enum является единственным источником имён полей для ORM-адаптера.
  */
 enum FeatureFlagFields: string
 {

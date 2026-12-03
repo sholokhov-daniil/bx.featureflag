@@ -22,10 +22,10 @@ final readonly class CreateFeatureFlag
 
     public function execute(FeatureFlag $feature): FeatureFlag
     {
-        $this->strategyValidator->validate($feature->getStrategies());
+        $this->strategyValidator->validate($feature->strategies);
 
-        if ($feature->getTagId() !== null && $this->tags->findById($feature->getTagId()) === null) {
-            throw new EntityNotFound(sprintf('Tag "%d" was not found', $feature->getTagId()));
+        if ($feature->tagId !== null && $this->tags->findById($feature->tagId) === null) {
+            throw new EntityNotFound(sprintf('Tag "%d" was not found', $feature->tagId));
         }
 
         return $this->repository->create($feature);

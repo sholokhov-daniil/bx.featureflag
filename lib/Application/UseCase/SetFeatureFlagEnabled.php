@@ -20,7 +20,7 @@ final readonly class SetFeatureFlagEnabled
         $flag = $this->repository->findByCode($code)
             ?? throw new EntityNotFound(sprintf('Feature flag "%s" was not found', $code));
 
-        $enabled ? $flag->enable() : $flag->disable();
+        $flag->enabled = $enabled;
 
         return $this->repository->update($flag);
     }
