@@ -8,6 +8,7 @@ use Throwable;
 use RuntimeException;
 
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
+use Sholokhov\Featureflag\Presentation\Port\FeatureServiceFactoryInterface;
 use Sholokhov\Featureflag\Presentation\Validation\InvalidStrategyConfiguration;
 
 use Bitrix\Main\Error;

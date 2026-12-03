@@ -15,6 +15,7 @@
 - [Начало работы в PHP](#начало-работы-в-php)
 - [Параметры регистрации флага](#параметры-регистрации-флага)
 - [Отмена регистрации флага](#отмена-регистрации-флага)
+- [Управление тегами из PHP](#управление-тегами-из-php)
 - [Другие способы проверки в PHP](#другие-способы-проверки-в-php)
 - [Ограничение аудитории: стратегии доступа](#ограничение-аудитории-стратегии-доступа)
 - [Использование в JavaScript](#использование-в-javascript)
@@ -84,12 +85,14 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 use Sholokhov\Featureflag\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = FeatureFactory::get()->register(new FeatureFlagData(
+$data = new FeatureFlagData(
     code: 'crm.application.v2',
     name: 'Новая карточка заявки',
     enabled: false,
     description: 'Переключатель новой версии карточки заявки',
-));
+);
+
+$result = FeatureFactory::get()->register($data);
 
 if (!$result->isSuccess()) {
     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -169,6 +172,53 @@ echo $feature->code;
 
 После удаления `FeatureFactory::get()->isEnabled()` для этого кода возвращает `false`. Уже сохранённый в браузере ответ может действовать до 60 секунд; для получения актуального состояния используйте JavaScript-метод `refresh()`.
 
+## Управление тегами из PHP
+
+После подключения модуля `TagFactory::get()` возвращает `TagInterface` для работы с тегами:
+
+```php
+use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
+use Sholokhov\Featureflag\TagFactory;
+
+$tags = TagFactory::get();
+$result = $tags->create('CRM');
+
+if (!$result->isSuccess()) {
+    throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
+}
+
+$tag = $result->getData()['tag'];
+
+// ID сохранённого тега можно передать при регистрации флага.
+$data = new FeatureFlagData(
+    code: 'crm.application.v2',
+    name: 'Новая карточка заявки',
+    enabled: false,
+    tagId: $tag->getId(),
+);
+
+$result = FeatureFactory::get()->register($data);
+
+if (!$result->isSuccess()) {
+    throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
+}
+```
+
+Все методы возвращают `Bitrix\Main\Result`: проверяйте `isSuccess()` перед чтением `getData()`, а сообщения ошибок получайте через `getErrorMessages()`.
+
+| Метод | Данные успешного результата |
+|---|---|
+| `list(?int $limit = null, int $offset = 0)` | `tags` — массив тегов; пустой массив, если записей нет |
+| `get(int $id)` | `tag` — тег или `null`, если он не найден |
+| `create(string $name)` | `tag` — созданный тег |
+| `rename(int $id, string $name)` | `tag` — переименованный тег |
+| `delete(int $id)` | `id` — ID удалённого тега |
+
+Тег — сущность `Sholokhov\Featureflag\Domain\Entity\Tag` с методами `getId()`, `getName()` и `getSort()`. Список отсортирован по сортировке, названию и ID по возрастанию. Для постраничного чтения задайте положительный `limit` и неотрицательный `offset`; без `limit` смещение должно быть нулевым. ID для `get` должен быть положительным.
+
+Название обрезается по краям, не может быть пустым или превышать 255 символов; повторное название вызывает ошибку. Переименование и удаление отсутствующего тега также возвращают ошибку. При удалении связи с флагами снимаются в одной транзакции; сами флаги сохраняются. Исключения операций записываются через `AddMessage2Log` с источником `sholokhov.featureflag` и возвращаются в результате. Ошибки получения сервиса через фабрику передаются вызывающему коду.
+
 ## Другие способы проверки в PHP
 
 Для обычного условия достаточно `FeatureFactory::get()->isEnabled()`. Дополнительные методы позволяют проверить обратное состояние, несколько флагов или выполнить одно из двух действий.
@@ -233,7 +283,7 @@ ID пользователя или группы — числовой идент�
 use Sholokhov\Featureflag\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = FeatureFactory::get()->register(new FeatureFlagData(
+$data = new FeatureFlagData(
     code: 'crm.application.v2.ip',
     name: 'Новая карточка заявки для тестирования по IP',
     enabled: true,
@@ -245,7 +295,9 @@ $result = FeatureFactory::get()->register(new FeatureFlagData(
             ],
         ],
     ],
-));
+);
+
+$result = FeatureFactory::get()->register($data);
 
 if (!$result->isSuccess()) {
     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -444,7 +496,7 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 
 | Каталог | Содержимое |
 |---|---|
-| `lib/Presentation/Facade/` | Публичный PHP API: `Feature` |
+| `lib/Presentation/Facade/` | Публичный PHP API: `Feature` и `Tag` |
 | `lib/Presentation/Input/` | Входные данные для регистрации флага через PHP API и HTTP-адаптер |
 | `lib/Application/` | Операции создания, изменения, удаления и проверки флагов |
 | `lib/Domain/` | Модель флага, интерфейсы правил и реализация проверок стратегий |
@@ -483,7 +535,7 @@ composer analyse
 
 `Infrastructure\DI\Factory\FeatureFactory` получает сервис из контейнера Битрикс.
 `.settings.php` связывает контракт с реализацией и передаёт зависимости через конструктор.
-`Feature` получает одну зависимость — `Presentation\Facade\FeatureServiceFactoryInterface`.
+`Feature` получает одну зависимость — `Presentation\Port\FeatureServiceFactoryInterface`.
 Через неё он запрашивает сценарии проверки, создания и удаления, а также фабрику входных
 данных только при выполнении соответствующей операции. `Infrastructure\DI\Factory\BitrixFeatureServiceFactory`
 реализует этот контракт через контейнер Битрикса. В тестах или другой среде можно передать

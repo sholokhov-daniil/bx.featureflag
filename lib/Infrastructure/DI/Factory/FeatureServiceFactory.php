@@ -8,11 +8,11 @@ use Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\EvaluateFeatureFlag;
 use Sholokhov\Featureflag\Bootstrap\ModuleServices;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureServiceFactoryInterface;
+use Sholokhov\Featureflag\Presentation\Port\FeatureServiceFactoryInterface;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 
 /** Предоставляет зависимости фасада из контейнера Битрикса. */
-final class BitrixFeatureServiceFactory implements FeatureServiceFactoryInterface
+final class FeatureServiceFactory implements FeatureServiceFactoryInterface
 {
     /** @inheritDoc */
     public function getEvaluator(): EvaluateFeatureFlag

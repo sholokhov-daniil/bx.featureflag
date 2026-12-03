@@ -19,7 +19,7 @@ use Sholokhov\Featureflag\Domain\Rule\FeatureRuleRegistryInterface;
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface as RuntimeStrategyRegistry;
 use Sholokhov\Featureflag\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Facade\FeatureInterface;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureServiceFactoryInterface;
+use Sholokhov\Featureflag\Presentation\Port\FeatureServiceFactoryInterface;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface as AdminStrategyRegistry;
 use Sholokhov\Featureflag\Presentation\Facade\Feature;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;

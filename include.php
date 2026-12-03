@@ -15,4 +15,13 @@ class_alias(
     \Sholokhov\Featureflag\FeatureFactory::class,
 );
 
+class_alias(
+    \Sholokhov\Featureflag\Presentation\Facade\TagInterface::class,
+    \Sholokhov\Featureflag\TagInterface::class,
+);
+class_alias(
+    \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::class,
+    \Sholokhov\Featureflag\TagFactory::class,
+);
+
 Extension::load('sholokhov.featureflag.api');

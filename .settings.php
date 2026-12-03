@@ -25,7 +25,7 @@ use Sholokhov\Featureflag\Domain\Strategy\Access\UserGroupAccessStrategy;
 use Sholokhov\Featureflag\Domain\Strategy\Access\UserIdAccessStrategy;
 use Sholokhov\Featureflag\Infrastructure\Context\BitrixFeatureContextProvider;
 use Sholokhov\Featureflag\Infrastructure\DI\Factory\ActionFactory;
-use Sholokhov\Featureflag\Infrastructure\DI\Factory\BitrixFeatureServiceFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureServiceFactory;
 use Sholokhov\Featureflag\Infrastructure\Persistence\FeatureFlagMapper;
 use Sholokhov\Featureflag\Infrastructure\Persistence\TagMapper;
 use Sholokhov\Featureflag\Infrastructure\Query\FeatureFlagQueryBuilder;
@@ -42,8 +42,10 @@ use Sholokhov\Featureflag\Presentation\Http\Query\FeatureFlagPresenter;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagInputMapper;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 use Sholokhov\Featureflag\Presentation\Facade\FeatureInterface;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureServiceFactoryInterface;
+use Sholokhov\Featureflag\Presentation\Port\FeatureServiceFactoryInterface;
 use Sholokhov\Featureflag\Presentation\Facade\Feature;
+use Sholokhov\Featureflag\Presentation\Facade\Tag;
+use Sholokhov\Featureflag\Presentation\Facade\TagInterface;
 use Sholokhov\Featureflag\Presentation\Validation\StrategyConfigurationValidator;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureRuleRegistry;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureAccessStrategyRegistry;
@@ -183,6 +185,11 @@ return [
                     transactionManager: ModuleServices::get(TransactionManagerInterface::class),
                 ),
             ],
+            TagInterface::class => [
+                'constructor' => static fn() => new Tag(
+                    service: ModuleServices::get(TagService::class),
+                ),
+            ],
             FeatureAccessStrategyValidator::class => [
                 'constructor' => static fn() => new FeatureAccessStrategyValidator(
                     registry: ModuleServices::get(FeatureAccessStrategyRegistryInterface::class),
@@ -214,7 +221,7 @@ return [
                 ),
             ],
             FeatureServiceFactoryInterface::class => [
-                'className' => BitrixFeatureServiceFactory::class,
+                'className' => FeatureServiceFactory::class,
             ],
             FeatureInterface::class => [
                 'constructor' => static fn() => new Feature(

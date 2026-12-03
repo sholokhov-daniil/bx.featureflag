@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Sholokhov\Featureflag\Presentation\Facade;
+namespace Sholokhov\Featureflag\Presentation\Port;
 
 use Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\EvaluateFeatureFlag;
+use Sholokhov\Featureflag\Presentation\Facade\Feature;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 
 /**

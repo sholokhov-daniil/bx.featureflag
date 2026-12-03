@@ -7,8 +7,9 @@ parameters:
 		- lib/Application
 		- lib/Presentation/Input
 		- lib/Presentation/Facade
+		- lib/Presentation/Port
 		- lib/Infrastructure/DI/Factory/FeatureFactory.php
-		- lib/Infrastructure/DI/Factory/BitrixFeatureServiceFactory.php
+		- lib/Infrastructure/DI/Factory/FeatureServiceFactory.php
 		- tools/phpstan
 		- tests/unit
 	parallel:
