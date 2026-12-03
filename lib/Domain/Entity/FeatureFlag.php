@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sholokhov\Featureflag\Domain\Entity;
 
 use DateTimeImmutable;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 
 /**
  * Доменная сущность фича-флага.
@@ -30,7 +31,7 @@ final class FeatureFlag
      * @param bool      $enabled         Глобальное состояние активности флага.
      * @param ?int      $tagId           Принадлежность фичи к тегу
      * @param ?DateTimeImmutable $removePlannedAt Дата планового удаления фичи
-     * @param array     $strategies      Стратегии доступноси фичи
+     * @param list<FeatureStrategyConfiguration> $strategies Стратегии доступа фичи.
      * @param ?DateTimeImmutable $dateCreate Дата создания фичи
      * @param ?DateTimeImmutable $dateUpdate Дата последнего обновления фичи
      * @param ?int      $createdBy        Идентификатор создавшего фичу пользователя

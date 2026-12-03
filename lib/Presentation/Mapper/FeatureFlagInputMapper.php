@@ -7,12 +7,13 @@ namespace Sholokhov\Featureflag\Presentation\Mapper;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag as FeatureFlagEntity;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 /** Maps normalized presentation input to the domain entity. */
 final class FeatureFlagInputMapper
 {
-    /** @param list<array{type: string, config: array<string, mixed>}> $strategies */
+    /** @param list<FeatureStrategyConfiguration> $strategies */
     public function toEntity(FeatureFlagData $input, array $strategies): FeatureFlagEntity
     {
         $code = trim($input->code);

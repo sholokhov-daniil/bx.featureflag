@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sholokhov\Featureflag\Presentation\Validation;
 
 use Bitrix\Main\Error;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface;
 
 /** Validates strategy input and returns explicit normalized strategies. */
@@ -14,8 +15,8 @@ final readonly class StrategyConfigurationValidator
     {
     }
 
-    /** @param array<string, mixed> $input @return array{type: string, config: array<string, mixed>} */
-    public function validate(array $input): array
+    /** @param array<string, mixed> $input */
+    public function validate(array $input): FeatureStrategyConfiguration
     {
         $type = $input['type'] ?? null;
         $config = array_key_exists('config', $input) ? $input['config'] : [];
@@ -39,10 +40,10 @@ final readonly class StrategyConfigurationValidator
             throw $this->error($reason !== '' ? $reason : "Стратегия `{$type}` недоступна");
         }
 
-        return ['type' => $type, 'config' => $definition->normalizeConfig($config)];
+        return new FeatureStrategyConfiguration($type, $definition->normalizeConfig($config));
     }
 
-    /** @param array<mixed> $inputs @return list<array{type: string, config: array<string, mixed>}> */
+    /** @param array<mixed> $inputs @return list<FeatureStrategyConfiguration> */
     public function validateBulk(array $inputs): array
     {
         $normalized = [];

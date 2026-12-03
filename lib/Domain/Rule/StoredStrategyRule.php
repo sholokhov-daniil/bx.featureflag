@@ -6,13 +6,14 @@ namespace Sholokhov\Featureflag\Domain\Rule;
 
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface;
 use Sholokhov\Featureflag\Domain\ValueObject\FeatureContext;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 use Throwable;
 
 /** Applies the feature's persisted strategy configuration as an access policy. */
 final readonly class StoredStrategyRule
 {
     /**
-     * @param list<array{type: string, config: array<string, mixed>}> $items
+     * @param list<FeatureStrategyConfiguration> $items
      */
     public function __construct(
         private array $items,
@@ -24,16 +25,9 @@ final readonly class StoredStrategyRule
     public function allows(): bool
     {
         foreach ($this->items as $item) {
-            $type = (string)($item['type'] ?? '');
-            $config = $item['config'] ?? [];
-
-            if (!is_array($config)) {
-                continue;
-            }
-
             try {
-                $strategy = $this->registry->get($type);
-                if ($strategy !== null && $strategy->isEnabled($config, $this->context)) {
+                $strategy = $this->registry->get($item->type);
+                if ($strategy !== null && $strategy->isEnabled($item->config, $this->context)) {
                     return true;
                 }
             } catch (Throwable) {

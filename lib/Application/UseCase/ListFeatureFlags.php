@@ -6,6 +6,7 @@ namespace Sholokhov\Featureflag\Application\UseCase;
 
 use Sholokhov\Featureflag\Domain\Repository\Criteria\FeatureFlagCriteria;
 use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
+use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
 
 final readonly class ListFeatureFlags
 {
@@ -13,6 +14,7 @@ final readonly class ListFeatureFlags
     {
     }
 
+    /** @return iterable<FeatureFlag> */
     public function execute(?FeatureFlagCriteria $criteria = null): iterable
     {
         return $this->repository->find($criteria ?? new FeatureFlagCriteria());

@@ -19,7 +19,7 @@ interface TagRepositoryInterface
      *
      * @param TagCriteria $criteria
      *
-     * @return iterable
+     * @return iterable<Tag>
      */
     public function find(TagCriteria $criteria): iterable;
 

@@ -6,11 +6,12 @@ namespace Sholokhov\Featureflag\Presentation\Http\Response\Feature;
 
 use Bitrix\Main\Type\Contract\Arrayable;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 
 /** Stable HTTP representation of a feature flag. */
 final readonly class FeatureResponse implements Arrayable
 {
-    /** @param array<int, array<string, mixed>> $strategies */
+    /** @param list<array{type: string, config: array<string, mixed>}> $strategies */
     public function __construct(
         public string $code,
         public string $name,
@@ -31,7 +32,10 @@ final readonly class FeatureResponse implements Arrayable
             enabled: $feature->enabled,
             tagId: $feature->tagId,
             removePlannedAt: $feature->removePlannedAt?->format('d.m.Y') ?? '',
-            strategies: $feature->strategies,
+            strategies: array_map(
+                static fn (FeatureStrategyConfiguration $strategy): array => $strategy->toArray(),
+                $feature->strategies,
+            ),
         );
     }
 

@@ -6,6 +6,7 @@ namespace Sholokhov\Featureflag\Infrastructure\Persistence;
 
 use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTable;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 
 use Bitrix\Main\ArgumentException;
 use Bitrix\Main\ORM\Objectify\EntityObject;
@@ -45,7 +46,7 @@ final class FeatureFlagMapper
             enabled: (bool)$entity->get(FeatureTable::FIELD_ENABLED),
             tagId: ($tagId = $entity->get(FeatureTable::FIELD_TAG_ID)) === null ? null : (int)$tagId,
             removePlannedAt: $this->toDomainDate($entity->get(FeatureTable::REMOVE_PLANNED_AT)),
-            strategies: (array)$entity->get(FeatureTable::FIELD_STRATEGIES),
+            strategies: $this->toDomainStrategies($entity->get(FeatureTable::FIELD_STRATEGIES)),
             dateCreate: $this->toDomainDate($entity->get(FeatureTable::FIELD_DATE_CREATE)),
             dateUpdate: $this->toDomainDate($entity->get(FeatureTable::FIELD_DATE_UPDATE)),
             createdBy: ($createdBy = $entity->get(FeatureTable::FIELD_CREATED_BY)) === null ? null : (int)$createdBy,
@@ -74,7 +75,10 @@ final class FeatureFlagMapper
             FeatureTable::FIELD_ENABLED => $flag->enabled,
             FeatureTable::FIELD_TAG_ID => $flag->tagId,
             FeatureTable::REMOVE_PLANNED_AT => $this->toPersistenceDate($flag->removePlannedAt),
-            FeatureTable::FIELD_STRATEGIES => $flag->strategies,
+            FeatureTable::FIELD_STRATEGIES => array_map(
+                static fn (FeatureStrategyConfiguration $strategy): array => $strategy->toArray(),
+                $flag->strategies,
+            ),
         ];
     }
 
@@ -89,6 +93,38 @@ final class FeatureFlagMapper
         }
 
         return DateTimeImmutable::createFromInterface($value);
+    }
+
+    /** @return list<FeatureStrategyConfiguration> */
+    private function toDomainStrategies(mixed $value): array
+    {
+        if (!is_array($value)) {
+            return [];
+        }
+
+        $strategies = [];
+        foreach ($value as $item) {
+            if (!is_array($item)) {
+                continue;
+            }
+
+            $type = $item['type'] ?? null;
+            $config = $item['config'] ?? [];
+            if (!is_string($type) || !is_array($config)) {
+                continue;
+            }
+
+            $stringKeyedConfig = [];
+            foreach ($config as $key => $configValue) {
+                if (is_string($key)) {
+                    $stringKeyedConfig[$key] = $configValue;
+                }
+            }
+
+            $strategies[] = new FeatureStrategyConfiguration($type, $stringKeyedConfig);
+        }
+
+        return $strategies;
     }
 
     private function toPersistenceDate(?DateTimeImmutable $value): ?\Bitrix\Main\Type\DateTime

@@ -10,6 +10,7 @@ use Sholokhov\Featureflag\Domain\Rule\StoredStrategyRule;
 use Sholokhov\Featureflag\Domain\Strategy\FeatureAccessStrategyInterface;
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface;
 use Sholokhov\Featureflag\Domain\ValueObject\FeatureContext;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 
 final class StoredStrategyRuleTest extends TestCase
 {
@@ -28,8 +29,8 @@ final class StoredStrategyRuleTest extends TestCase
 
         $rule = new StoredStrategyRule(
             [
-                ['type' => 'ip_list', 'config' => []],
-                ['type' => 'user_ids', 'config' => []],
+                new FeatureStrategyConfiguration('ip_list', []),
+                new FeatureStrategyConfiguration('user_ids', []),
             ],
             $registry,
             $this->context(),
@@ -51,8 +52,8 @@ final class StoredStrategyRuleTest extends TestCase
 
         $rule = new StoredStrategyRule(
             [
-                ['type' => 'unknown', 'config' => []],
-                ['type' => 'ip_list', 'config' => []],
+                new FeatureStrategyConfiguration('unknown', []),
+                new FeatureStrategyConfiguration('ip_list', []),
             ],
             $registry,
             $this->context(),
@@ -70,7 +71,7 @@ final class StoredStrategyRuleTest extends TestCase
         $registry->method('get')->willReturn($strategy);
 
         $rule = new StoredStrategyRule(
-            [['type' => 'ip_list', 'config' => []]],
+            [new FeatureStrategyConfiguration('ip_list', [])],
             $registry,
             $this->context(),
         );

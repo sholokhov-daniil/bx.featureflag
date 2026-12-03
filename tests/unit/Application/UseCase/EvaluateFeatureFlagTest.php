@@ -13,6 +13,7 @@ use Sholokhov\Featureflag\Domain\Rule\FeatureRuleInterface;
 use Sholokhov\Featureflag\Domain\Rule\FeatureRuleRegistryInterface;
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface;
 use Sholokhov\Featureflag\Domain\ValueObject\FeatureContext;
+use Sholokhov\Featureflag\Domain\DTO\FeatureStrategyConfiguration;
 
 final class EvaluateFeatureFlagTest extends TestCase
 {
@@ -56,7 +57,7 @@ final class EvaluateFeatureFlagTest extends TestCase
     {
         $features = $this->createStub(FeatureFlagRepositoryInterface::class);
         $features->method('findByCode')->willReturn($this->feature(strategies: [
-            ['type' => 'ip_list', 'config' => ['ips' => ['192.0.2.10']]],
+            new FeatureStrategyConfiguration('ip_list', ['ips' => ['192.0.2.10']]),
         ]));
 
         $context = new FeatureContext('192.0.2.10', 42, [], 's1');
@@ -90,7 +91,7 @@ final class EvaluateFeatureFlagTest extends TestCase
         );
     }
 
-    /** @param list<array{type: string, config: array<string, mixed>}> $strategies */
+    /** @param list<FeatureStrategyConfiguration> $strategies */
     private function feature(bool $enabled = true, array $strategies = []): FeatureFlag
     {
         return new FeatureFlag('checkout.v2', 'Checkout v2', '', $enabled, strategies: $strategies);
