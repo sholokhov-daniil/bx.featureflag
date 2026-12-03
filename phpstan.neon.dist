@@ -1,5 +1,7 @@
 parameters:
 	level: 6
+	scanFiles:
+		- tests/fixtures/BitrixFacadeStubs.php
 	paths:
 		- lib/Domain
 		- lib/Application
