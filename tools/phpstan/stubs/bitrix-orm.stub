@@ -1,0 +1,15 @@
+<?php
+
+namespace Bitrix\Main\ORM\Query;
+
+use Bitrix\Main\ORM\Objectify\EntityObject;
+
+class Result
+{
+    /** @return EntityObject|null */
+    final public function fetchObject() {}
+}
+
+namespace Bitrix\Main\ORM\Objectify;
+
+class EntityObject {}

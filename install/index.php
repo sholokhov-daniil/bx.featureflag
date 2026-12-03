@@ -1,7 +1,7 @@
 <?php
 
-use Sholokhov\Featureflag\ORM\FeatureTable;
-use Sholokhov\Featureflag\ORM\FeatureTagTable;
+use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTable;
+use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTagTable;
 
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
@@ -16,13 +16,9 @@ class sholokhov_featureflag extends CModule
     {
         $arModuleVersion = [];
         include(__DIR__ .  DIRECTORY_SEPARATOR . "version.php");
-        if (is_array($arModuleVersion) && array_key_exists("VERSION", $arModuleVersion)) {
-            $this->MODULE_VERSION = $arModuleVersion["VERSION"];
-            $this->MODULE_VERSION_DATE = $arModuleVersion["VERSION_DATE"];
-        } else {
-            $this->MODULE_VERSION = $arModuleVersion['VERSION'];
-            $this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
-        }
+
+        $this->MODULE_VERSION = $arModuleVersion['VERSION'];
+        $this->MODULE_VERSION_DATE = $arModuleVersion['VERSION_DATE'];
 
         $this->PARTNER_NAME = Loc::getMessage('SHOLOKHOV_FEATUREFLAG_PARTNER_NAME');
         $this->PARTNER_URI = 'https://github.com/sholokhov-daniil';

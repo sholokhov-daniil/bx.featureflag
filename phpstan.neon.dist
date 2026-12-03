@@ -1,0 +1,16 @@
+parameters:
+	level: 6
+	bootstrapFiles:
+		- tests/unit/bootstrap.php
+	stubFiles:
+		- tools/phpstan/stubs/bitrix-orm.stub
+	paths:
+		- lib
+		- tools/phpstan
+		- tests/unit
+	parallel:
+		maximumNumberOfProcesses: 1
+	tmpDir: /tmp/sholokhov-featureflag-phpstan
+
+rules:
+	- 'Sholokhov\Featureflag\PHPStan\RequireStrictTypesRule'

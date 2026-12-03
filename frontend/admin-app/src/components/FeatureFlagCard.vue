@@ -96,7 +96,7 @@ function isProcessing(): boolean {
       <div class="ff-flag-card__meta">
         <span class="ff-flag-card__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_CREATED_AT') }}</span>
         <span class="ff-flag-card__value">{{ flag.createdAt }}</span>
-        <a v-if="flag.createdBy.url" class="ff-user-link" :href="flag.createdBy.url">
+        <a v-if="flag.createdBy?.url" class="ff-user-link" :href="flag.createdBy.url">
           {{ flag.createdBy.title }}
         </a>
       </div>
