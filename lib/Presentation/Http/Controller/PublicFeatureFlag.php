@@ -5,7 +5,7 @@ namespace Sholokhov\Featureflag\Presentation\Http\Controller;
 
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\ActionFilter\Authentication;
-use Sholokhov\Featureflag\Presentation\Facade\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 
 class PublicFeatureFlag extends Controller
 {
@@ -29,7 +29,7 @@ class PublicFeatureFlag extends Controller
 
         return [
             'code' => $code,
-            'enabled' => Feature::isEnabled($code),
+            'enabled' => FeatureFactory::get()->isEnabled($code),
         ];
     }
 }

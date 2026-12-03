@@ -17,7 +17,7 @@ namespace Sholokhov\Featureflag\Presentation\Input;
  * Объект неизменяемый: после создания его свойства нельзя переназначить.
  *
  * @see \Sholokhov\Featureflag\Presentation\Http\Request\RequestFeatureFlag::toInput()
- * @see \Sholokhov\Featureflag\Presentation\Facade\Feature::register()
+ * @see \Sholokhov\Featureflag\Presentation\Facade\FeatureInterface::register()
  * @see \Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory::create()
  * @see \Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagInputMapper::toEntity()
  */

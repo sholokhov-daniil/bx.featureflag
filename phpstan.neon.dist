@@ -1,11 +1,14 @@
 parameters:
 	level: 6
-	scanFiles:
-		- tests/fixtures/BitrixFacadeStubs.php
+	bootstrapFiles:
+		- tests/unit/bootstrap.php
 	paths:
 		- lib/Domain
 		- lib/Application
 		- lib/Presentation/Input
+		- lib/Presentation/Facade
+		- lib/Infrastructure/DI/Factory/FeatureFactory.php
+		- lib/Infrastructure/DI/Factory/BitrixFeatureServiceFactory.php
 		- tools/phpstan
 		- tests/unit
 	parallel:

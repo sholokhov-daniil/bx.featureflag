@@ -25,6 +25,7 @@ use Sholokhov\Featureflag\Domain\Strategy\Access\UserGroupAccessStrategy;
 use Sholokhov\Featureflag\Domain\Strategy\Access\UserIdAccessStrategy;
 use Sholokhov\Featureflag\Infrastructure\Context\BitrixFeatureContextProvider;
 use Sholokhov\Featureflag\Infrastructure\DI\Factory\ActionFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\BitrixFeatureServiceFactory;
 use Sholokhov\Featureflag\Infrastructure\Persistence\FeatureFlagMapper;
 use Sholokhov\Featureflag\Infrastructure\Persistence\TagMapper;
 use Sholokhov\Featureflag\Infrastructure\Query\FeatureFlagQueryBuilder;
@@ -40,6 +41,9 @@ use Sholokhov\Featureflag\Presentation\Http\Query\StrategyCatalog;
 use Sholokhov\Featureflag\Presentation\Http\Query\FeatureFlagPresenter;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagInputMapper;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
+use Sholokhov\Featureflag\Presentation\Facade\FeatureInterface;
+use Sholokhov\Featureflag\Presentation\Facade\FeatureServiceFactoryInterface;
+use Sholokhov\Featureflag\Presentation\Facade\Feature;
 use Sholokhov\Featureflag\Presentation\Validation\StrategyConfigurationValidator;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureRuleRegistry;
 use Sholokhov\Featureflag\Infrastructure\Registry\InMemoryFeatureAccessStrategyRegistry;
@@ -207,6 +211,14 @@ return [
                 'constructor' => static fn() => new FeatureFlagFactory(
                     validator: ModuleServices::get(StrategyConfigurationValidator::class),
                     mapper: ModuleServices::get(FeatureFlagInputMapper::class),
+                ),
+            ],
+            FeatureServiceFactoryInterface::class => [
+                'className' => BitrixFeatureServiceFactory::class,
+            ],
+            FeatureInterface::class => [
+                'constructor' => static fn() => new Feature(
+                    factory: ModuleServices::get(FeatureServiceFactoryInterface::class),
                 ),
             ],
             ViewOptionsService::class => [

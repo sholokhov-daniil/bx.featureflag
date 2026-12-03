@@ -5,12 +5,14 @@ use Bitrix\Main\UI\Extension;
 
 Loc::loadMessages(__FILE__);
 
-// Export the stable module API under its documented root namespace.
-if (!class_exists(\Sholokhov\Featureflag\Feature::class, false)) {
-    class_alias(
-        \Sholokhov\Featureflag\Presentation\Facade\Feature::class,
-        \Sholokhov\Featureflag\Feature::class,
-    );
-}
+// Public names are exports; their implementations remain in the owning layers.
+class_alias(
+    \Sholokhov\Featureflag\Presentation\Facade\FeatureInterface::class,
+    \Sholokhov\Featureflag\FeatureInterface::class,
+);
+class_alias(
+    \Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory::class,
+    \Sholokhov\Featureflag\FeatureFactory::class,
+);
 
 Extension::load('sholokhov.featureflag.api');

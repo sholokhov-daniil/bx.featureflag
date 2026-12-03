@@ -72,7 +72,7 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 }
 ```
 
-В следующих PHP-примерах предполагается, что этот шаг уже выполнен.
+В следующих PHP-примерах предполагается, что этот шаг уже выполнен. `FeatureFactory::get()` возвращает `FeatureInterface`; тип реализации скрыт за контрактом. При переходе со статического API замените, например, `Feature::isEnabled($code)` на `FeatureFactory::get()->isEnabled($code)`.
 
 ### 2. Создание флага из кода
 
@@ -81,10 +81,10 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 Если флаг `crm.application.v2` уже создан через административную часть, повторная регистрация не требуется.
 
 ```php
-use Sholokhov\Featureflag\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = Feature::register(new FeatureFlagData(
+$result = FeatureFactory::get()->register(new FeatureFlagData(
     code: 'crm.application.v2',
     name: 'Новая карточка заявки',
     enabled: false,
@@ -101,7 +101,7 @@ echo $feature->code;
 
 `FeatureFlagData` содержит настройки создаваемого флага. В примере флаг сохраняется выключенным: `enabled: false`. Для включения используется переключатель на странице управления.
 
-`Feature::register()` возвращает результат операции Битрикс (`Bitrix\Main\Result`). Метод `isSuccess()` сообщает, сохранён ли флаг, а `getErrorMessages()` возвращает сообщения об ошибках. При успехе `$result->getData()['feature']` содержит сохранённую сущность `Sholokhov\Featureflag\Domain\Entity\FeatureFlag` с кодом, названием, состоянием и другими данными. Например, регистрация может завершиться ошибкой из-за занятого кода или некорректных настроек.
+`FeatureFactory::get()->register()` возвращает результат операции Битрикс (`Bitrix\Main\Result`). Метод `isSuccess()` сообщает, сохранён ли флаг, а `getErrorMessages()` возвращает сообщения об ошибках. При успехе `$result->getData()['feature']` содержит сохранённую сущность `Sholokhov\Featureflag\Domain\Entity\FeatureFlag` с кодом, названием, состоянием и другими данными. Например, регистрация может завершиться ошибкой из-за занятого кода или некорректных настроек.
 
 Если ранее использовался `$result->getData()['code']`, для получения кода замените его на `$result->getData()['feature']->code` после проверки успешности операции.
 
@@ -112,16 +112,16 @@ echo $feature->code;
 Приложение обращается к флагу по тому же коду, который был указан при создании:
 
 ```php
-use Sholokhov\Featureflag\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 
-if (Feature::isEnabled('crm.application.v2')) {
+if (FeatureFactory::get()->isEnabled('crm.application.v2')) {
     echo 'Доступна новая карточка заявки';
 } else {
     echo 'Используется прежняя карточка заявки';
 }
 ```
 
-`Feature::isEnabled()` возвращает логическое значение:
+`FeatureFactory::get()->isEnabled()` возвращает логическое значение:
 
 - `true` — возможность доступна в текущем запросе;
 - `false` — возможность недоступна.
@@ -148,12 +148,12 @@ if (Feature::isEnabled('crm.application.v2')) {
 
 ## Отмена регистрации флага
 
-`Feature::unregister(string $code)` удаляет сохранённый флаг вместе с его настройками по уникальному коду. Метод можно использовать, например, при откате миграции, в которой флаг был зарегистрирован.
+`FeatureFactory::get()->unregister(string $code)` удаляет сохранённый флаг вместе с его настройками по уникальному коду. Метод можно использовать, например, при откате миграции, в которой флаг был зарегистрирован.
 
 ```php
-use Sholokhov\Featureflag\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 
-$result = Feature::unregister('crm.application.v2');
+$result = FeatureFactory::get()->unregister('crm.application.v2');
 
 if (!$result->isSuccess()) {
     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -167,27 +167,27 @@ echo $feature->code;
 
 Если ранее использовался `$result->getData()['code']`, для получения кода замените его на `$result->getData()['feature']->code` после проверки успешности операции.
 
-После удаления `Feature::isEnabled()` для этого кода возвращает `false`. Уже сохранённый в браузере ответ может действовать до 60 секунд; для получения актуального состояния используйте JavaScript-метод `refresh()`.
+После удаления `FeatureFactory::get()->isEnabled()` для этого кода возвращает `false`. Уже сохранённый в браузере ответ может действовать до 60 секунд; для получения актуального состояния используйте JavaScript-метод `refresh()`.
 
 ## Другие способы проверки в PHP
 
-Для обычного условия достаточно `Feature::isEnabled()`. Дополнительные методы позволяют проверить обратное состояние, несколько флагов или выполнить одно из двух действий.
+Для обычного условия достаточно `FeatureFactory::get()->isEnabled()`. Дополнительные методы позволяют проверить обратное состояние, несколько флагов или выполнить одно из двух действий.
 
 | Метод | Результат |
 |---|---|
-| `Feature::isDisabled('crm.application.v2')` | `true`, если флаг недоступен; обратный результат `isEnabled()` |
-| `Feature::any(['search.v2', 'search.preview'])` | `true`, если доступен хотя бы один из перечисленных флагов |
-| `Feature::all(['checkout.v2', 'payment.new-form'])` | `true`, если доступны все перечисленные флаги |
-| `Feature::require('reports.export')` | Продолжает выполнение при доступном флаге; иначе выбрасывает `RuntimeException` |
+| `FeatureFactory::get()->isDisabled('crm.application.v2')` | `true`, если флаг недоступен; обратный результат `isEnabled()` |
+| `FeatureFactory::get()->any(['search.v2', 'search.preview'])` | `true`, если доступен хотя бы один из перечисленных флагов |
+| `FeatureFactory::get()->all(['checkout.v2', 'payment.new-form'])` | `true`, если доступны все перечисленные флаги |
+| `FeatureFactory::get()->require('reports.export')` | Продолжает выполнение при доступном флаге; иначе выбрасывает `RuntimeException` |
 
 Для пустого списка `any([])` возвращает `false`, а `all([])` — `true`.
 
-`Feature::when()` принимает код флага и два действия. Выполняется только действие, соответствующее результату проверки:
+`FeatureFactory::get()->when()` принимает код флага и два действия. Выполняется только действие, соответствующее результату проверки:
 
 ```php
-use Sholokhov\Featureflag\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 
-Feature::when(
+FeatureFactory::get()->when(
     'crm.application.v2',
     enabled: static function (): void {
         echo 'Доступна новая карточка заявки';
@@ -198,7 +198,7 @@ Feature::when(
 );
 ```
 
-Этот метод ничего не возвращает. Если требуется получить результат выбранного действия, используется обычное условие `if` с `Feature::isEnabled()`.
+Этот метод ничего не возвращает. Если требуется получить результат выбранного действия, используется обычное условие `if` с `FeatureFactory::get()->isEnabled()`.
 
 ## Ограничение аудитории: стратегии доступа
 
@@ -230,10 +230,10 @@ ID пользователя или группы — числовой идент�
 Следующий пример создаёт отдельный флаг `crm.application.v2.ip`:
 
 ```php
-use Sholokhov\Featureflag\Feature;
+use Sholokhov\Featureflag\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = Feature::register(new FeatureFlagData(
+$result = FeatureFactory::get()->register(new FeatureFlagData(
     code: 'crm.application.v2.ip',
     name: 'Новая карточка заявки для тестирования по IP',
     enabled: true,
@@ -252,7 +252,7 @@ if (!$result->isSuccess()) {
 }
 ```
 
-Проверка `Feature::isEnabled('crm.application.v2.ip')` вернёт `true` для запроса с одного из этих адресов и `false` для остальных. Для уже созданного флага ограничения можно добавить в административной форме без повторной регистрации.
+Проверка `FeatureFactory::get()->isEnabled('crm.application.v2.ip')` вернёт `true` для запроса с одного из этих адресов и `false` для остальных. Для уже созданного флага ограничения можно добавить в административной форме без повторной регистрации.
 
 ### Сочетание нескольких стратегий
 
@@ -394,15 +394,15 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 }
 ```
 
-`FeatureRuleRegistryInterface` — реестр, то есть список подключённых правил. `ModuleServices::get()` получает этот реестр, а `register()` добавляет в него экземпляр класса. В отличие от `Feature::register()`, этот вызов не создаёт флаг в базе данных: он подключает проверку в памяти текущего запроса.
+`FeatureRuleRegistryInterface` — реестр, то есть список подключённых правил. `ModuleServices::get()` получает этот реестр, а `register()` добавляет в него экземпляр класса. В отличие от `FeatureFactory::get()->register()`, этот вызов не создаёт флаг в базе данных: он подключает проверку в памяти текущего запроса.
 
-После подключения обычный вызов `Feature::isEnabled('reports.export')` учитывает день недели. Для других флагов правило не применяется, поскольку `isSupported()` возвращает для них `false`.
+После подключения обычный вызов `FeatureFactory::get()->isEnabled('reports.export')` учитывает день недели. Для других флагов правило не применяется, поскольку `isSupported()` возвращает для них `false`.
 
 Если флаг должен зависеть от нескольких правил, **каждое** из них должно разрешить доступ — это условие **«И»**. Правило не может включить отсутствующий или выключенный флаг. Регистрация правила должна выполняться во всех запросах, где нужна эта проверка: если правило не подключено, модуль не применит его условие.
 
 ## Как определяется доступность флага
 
-При вызове `Feature::isEnabled(code)` проверки выполняются в следующем порядке:
+При вызове `FeatureFactory::get()->isEnabled(code)` проверки выполняются в следующем порядке:
 
 1. В базе данных находится флаг с указанным кодом. Если записи нет, результат — `false`.
 2. Проверяется общий переключатель `enabled`. Если он выключен, результат — `false`.
@@ -411,7 +411,7 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 
 Таким образом, при совместном использовании механизмов необходимы включённый флаг, разрешение всех его PHP-правил и разрешение хотя бы одной стратегии, если стратегии заданы.
 
-При исключении во время PHP-проверки `Feature::isEnabled()` возвращает `false` и передаёт ошибку в `AddMessage2Log` с источником `sholokhov.featureflag`. Неизвестная или завершившаяся исключением стратегия не разрешает доступ; остальные стратегии продолжают проверяться.
+При исключении во время PHP-проверки `FeatureFactory::get()->isEnabled()` возвращает `false` и передаёт ошибку в `AddMessage2Log` с источником `sholokhov.featureflag`. Неизвестная или завершившаяся исключением стратегия не разрешает доступ; остальные стратегии продолжают проверяться.
 
 ## Планирование удаления флагов
 
@@ -454,7 +454,7 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 | `install/js/sholokhov/featureflag/api/` | Исходный код и сборка JavaScript API |
 | `tests/unit/` | Модульные тесты PHP |
 
-Сервисы модуля и встроенные стратегии подключаются в `.settings.php`. Публичное имя `Sholokhov\Featureflag\Feature` становится доступным после загрузки модуля.
+Сервисы модуля и встроенные стратегии подключаются в `.settings.php`. После загрузки модуля `FeatureFactory::get()` возвращает настроенный сервис по контракту `FeatureInterface`.
 
 Команды выполняются из каталога модуля:
 
@@ -468,3 +468,30 @@ composer test
 # Статический анализ PHP-кода.
 composer analyse
 ```
+
+Тесты и PHPStan используют `tests/unit/bootstrap.php` с настоящим ядром Битрикса.
+В текущем окружении запускайте их в контейнере `bitrix-test_php` из
+`/var/www/html/local/modules/sholokhov.featureflag`. Самодельные классы Битрикса
+для тестов и анализа не требуются.
+
+### Слои публичного PHP API
+
+Контракт `Presentation\Facade\FeatureInterface` и реализация `Presentation\Facade\Feature`
+относятся к слою Presentation: принимают `FeatureFlagData`, возвращают `Bitrix\Main\Result`
+и адаптируют ошибки прикладных сценариев для вызывающего PHP-кода. Полное описание
+поведения методов находится в PHPDoc интерфейса; реализация наследует его.
+
+`Infrastructure\DI\Factory\FeatureFactory` получает сервис из контейнера Битрикс.
+`.settings.php` связывает контракт с реализацией и передаёт зависимости через конструктор.
+`Feature` получает одну зависимость — `Presentation\Facade\FeatureServiceFactoryInterface`.
+Через неё он запрашивает сценарии проверки, создания и удаления, а также фабрику входных
+данных только при выполнении соответствующей операции. `Infrastructure\DI\Factory\BitrixFeatureServiceFactory`
+реализует этот контракт через контейнер Битрикса. В тестах или другой среде можно передать
+свою реализацию фабрики без локатора. Прикладные сценарии выполняют операции,
+а `Feature` преобразует их результаты и ошибки в публичный контракт.
+Сам `Feature` не обращается к локатору. При подключении модуля `include.php` экспортирует
+короткие имена `Sholokhov\Featureflag\FeatureInterface` и `Sholokhov\Featureflag\FeatureFactory`
+через aliases. Они обозначают те же типы, не создавая отдельных реализаций.
+
+Domain содержит сущности, правила и доменные контракты; Application — прикладные сценарии
+и порты. Эти слои не зависят от публичного Bitrix API, фабрики и контейнера.
