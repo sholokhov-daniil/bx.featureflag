@@ -1,0 +1,19 @@
+{
+  "name": "sholokhov/featureflag",
+  "description": "Feature flag module for 1C-Bitrix",
+  "type": "project",
+  "require": {
+    "php": ">=8.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Sholokhov\\Featureflag\\": "lib/"
+    }
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^12.5"
+  },
+  "scripts": {
+    "test": "@php vendor/bin/phpunit --configuration phpunit.xml"
+  }
+}
