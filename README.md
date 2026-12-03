@@ -82,9 +82,9 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 
 ```php
 use Sholokhov\Featureflag\Feature;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureFlagInput;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = Feature::register(new FeatureFlagInput(
+$result = Feature::register(new FeatureFlagData(
     code: 'crm.application.v2',
     name: 'Новая карточка заявки',
     enabled: false,
@@ -99,7 +99,7 @@ $feature = $result->getData()['feature'];
 echo $feature->code;
 ```
 
-`FeatureFlagInput` содержит настройки создаваемого флага. В примере флаг сохраняется выключенным: `enabled: false`. Для включения используется переключатель на странице управления.
+`FeatureFlagData` содержит настройки создаваемого флага. В примере флаг сохраняется выключенным: `enabled: false`. Для включения используется переключатель на странице управления.
 
 `Feature::register()` возвращает результат операции Битрикс (`Bitrix\Main\Result`). Метод `isSuccess()` сообщает, сохранён ли флаг, а `getErrorMessages()` возвращает сообщения об ошибках. При успехе `$result->getData()['feature']` содержит сохранённую сущность `Sholokhov\Featureflag\Domain\Entity\FeatureFlag` с кодом, названием, состоянием и другими данными. Например, регистрация может завершиться ошибкой из-за занятого кода или некорректных настроек.
 
@@ -132,7 +132,7 @@ if (Feature::isEnabled('crm.application.v2')) {
 
 ## Параметры регистрации флага
 
-Параметры передаются в `FeatureFlagInput` по именам, как в примере выше.
+Параметры передаются в `FeatureFlagData` по именам, как в примере выше.
 
 | Параметр | Обязательность и значение по умолчанию | Назначение |
 |---|---|---|
@@ -231,9 +231,9 @@ ID пользователя или группы — числовой идент�
 
 ```php
 use Sholokhov\Featureflag\Feature;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureFlagInput;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
-$result = Feature::register(new FeatureFlagInput(
+$result = Feature::register(new FeatureFlagData(
     code: 'crm.application.v2.ip',
     name: 'Новая карточка заявки для тестирования по IP',
     enabled: true,
@@ -444,7 +444,8 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 
 | Каталог | Содержимое |
 |---|---|
-| `lib/Presentation/Facade/` | Публичный PHP API: `Feature` и `FeatureFlagInput` |
+| `lib/Presentation/Facade/` | Публичный PHP API: `Feature` |
+| `lib/Presentation/Input/` | Входные данные для регистрации флага через PHP API и HTTP-адаптер |
 | `lib/Application/` | Операции создания, изменения, удаления и проверки флагов |
 | `lib/Domain/` | Модель флага, интерфейсы правил и реализация проверок стратегий |
 | `lib/Infrastructure/` | Работа с базой данных, текущим запросом и реестрами |

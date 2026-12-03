@@ -10,6 +10,7 @@ use RuntimeException;
 use Sholokhov\Featureflag\Application\UseCase\CreateFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag;
 use Sholokhov\Featureflag\Application\UseCase\EvaluateFeatureFlag;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 use Sholokhov\Featureflag\Presentation\Validation\InvalidStrategyConfiguration;
 
@@ -43,7 +44,7 @@ use Bitrix\Main\DI\ServiceLocator;
  * }
  * ```
  *
- * @see FeatureFlagInput Настройки для программной регистрации флага.
+ * @see FeatureFlagData Входные данные для программной регистрации флага.
  */
 final class Feature
 {
@@ -187,7 +188,9 @@ final class Feature
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\Feature::register(new FeatureFlagInput(
+     * use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
+     *
+     * $result = \Sholokhov\Featureflag\Feature::register(new FeatureFlagData(
      *     code: 'crm.application.v2',
      *     name: 'Новая карточка заявки',
      *     enabled: false,
@@ -201,11 +204,11 @@ final class Feature
      * echo $feature->code;
      * ```
      *
-     * @param FeatureFlagInput $input Код, название, состояние и дополнительные настройки нового флага.
+     * @param FeatureFlagData $input Код, название, состояние и дополнительные настройки нового флага.
      * @return Result Результат регистрации с сущностью FeatureFlag либо ошибками операции.
      * @see self::unregister()
      */
-    public static function register(FeatureFlagInput $input): Result
+    public static function register(FeatureFlagData $input): Result
     {
         $result = new Result();
 

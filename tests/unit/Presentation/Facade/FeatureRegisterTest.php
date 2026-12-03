@@ -17,7 +17,7 @@ use Sholokhov\Featureflag\Domain\Repository\TagRepositoryInterface;
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface as RuntimeStrategyRegistry;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface as AdminStrategyRegistry;
 use Sholokhov\Featureflag\Presentation\Facade\Feature;
-use Sholokhov\Featureflag\Presentation\Facade\FeatureFlagInput;
+use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagInputMapper;
 use Sholokhov\Featureflag\Presentation\Validation\StrategyConfigurationValidator;
@@ -37,7 +37,7 @@ final class FeatureRegisterTest extends TestCase
         $repository->method('create')->willReturn($created);
         $this->configureServices($repository);
 
-        $result = Feature::register(new FeatureFlagInput('checkout.v2', 'Original name', false));
+        $result = Feature::register(new FeatureFlagData('checkout.v2', 'Original name', false));
 
         self::assertSame(Result::class, get_class($result));
         self::assertTrue($result->isSuccess());
@@ -49,7 +49,7 @@ final class FeatureRegisterTest extends TestCase
     {
         $this->configureServices($this->createStub(FeatureFlagRepositoryInterface::class));
 
-        $result = Feature::register(new FeatureFlagInput('checkout.v2', 'Checkout', false, strategies: [
+        $result = Feature::register(new FeatureFlagData('checkout.v2', 'Checkout', false, strategies: [
             ['type' => 'unknown', 'config' => []],
         ]));
 
@@ -64,7 +64,7 @@ final class FeatureRegisterTest extends TestCase
         $repository->method('create')->willThrowException(new RuntimeException('Storage unavailable'));
         $this->configureServices($repository);
 
-        $result = Feature::register(new FeatureFlagInput('checkout.v2', 'Checkout', false));
+        $result = Feature::register(new FeatureFlagData('checkout.v2', 'Checkout', false));
 
         self::assertFalse($result->isSuccess());
         self::assertSame(['Storage unavailable'], $result->getErrorMessages());
