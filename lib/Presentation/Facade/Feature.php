@@ -7,6 +7,7 @@ namespace Sholokhov\Featureflag\Presentation\Facade;
 use Bitrix\Main\DI\ServiceLocator;
 use Bitrix\Main\Error;
 use Bitrix\Main\ORM\Data\AddResult;
+use Bitrix\Main\ORM\Data\DeleteResult;
 use RuntimeException;
 use Sholokhov\Featureflag\Presentation\Mapper\FeatureFlagFactory;
 use Sholokhov\Featureflag\Presentation\Validation\InvalidStrategyConfiguration;
@@ -85,6 +86,23 @@ final class Feature
             return $result->setData(['code' => $created->code]);
         } catch (InvalidStrategyConfiguration $exception) {
             return $result->addErrors($exception->getErrors());
+        } catch (Throwable $exception) {
+            self::log($exception);
+
+            return $result->addError(new Error($exception->getMessage()));
+        }
+    }
+
+    public static function unregister(string $code): DeleteResult
+    {
+        $result = new DeleteResult();
+
+        try {
+            ServiceLocator::getInstance()
+                ->get(\Sholokhov\Featureflag\Application\UseCase\DeleteFeatureFlag::class)
+                ->execute($code);
+
+            return $result->setData(['code' => $code]);
         } catch (Throwable $exception) {
             self::log($exception);
 
