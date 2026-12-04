@@ -1,51 +1,98 @@
 .ff-hero {
-  background:
-    radial-gradient(circle at top left, rgba(58, 138, 255, 0.16), transparent 32%),
-    linear-gradient(135deg, #fff 0%, #f5f9ff 100%);
-  border: 1px solid #dfe8f5;
-  border-radius: 8px;
-  box-shadow: 0 18px 44px rgba(15, 35, 64, 0.08);
-  margin-bottom: 18px;
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.ff-hero p {
+  margin: 8px 0 0;
+  color: #697382;
+  font-size: 13px;
+}
+
+.ff-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #697382;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ff-hero .ff-doc-link:hover {
+  background: #edf2ff;
+  color: #315ee8;
+  text-decoration: none;
+}
+
+.ff-doc-link svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ff-doc-link .ff-doc-link__external {
+  width: 12px;
+  height: 12px;
+}
+
+.ff-hero .ff-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ff-hero .ff-button svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .ff-hero__content {
-  padding: 24px 28px;
-}
-
-.ff-hero__eyebrow {
-  color: #52627a;
-  font-size: 13px;
-  line-height: 1.4;
-  margin: 0 0 18px;
+  width: 100%;
 }
 
 .ff-hero__summary {
-  align-items: center;
   display: flex;
-  gap: 16px;
+  align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 
 .ff-hero__count {
-  color: #0f1724;
-  font-size: 36px;
-  font-weight: 700;
-  line-height: 1;
+  font-size: 27px;
+  font-weight: 650;
 }
 
-.ff-hero__label {
-  color: #6d7d93;
+.ff-hero__label,
+.ff-hero__eyebrow {
+  color: #697382;
   font-size: 13px;
-  line-height: 1.4;
-  margin-top: 6px;
-  text-transform: uppercase;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 760px) {
+  .ff-hero,
   .ff-hero__summary {
-    align-items: stretch;
+    align-items: flex-start;
     flex-direction: column;
-    gap: 14px;
+  }
+
+  .ff-hero .ff-actions__group {
+    flex-wrap: wrap;
   }
 }

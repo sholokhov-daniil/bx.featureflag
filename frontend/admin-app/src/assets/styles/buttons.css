@@ -95,3 +95,4 @@
     gap: 14px;
   }
 }
+.ff-app .ff-button{min-height:36px;border-radius:7px;padding:0 13px;font-size:13px;box-shadow:none}.ff-app .ff-button--primary{background:#305cd8;border-color:#305cd8}.ff-app .ff-button--primary:hover:not(:disabled){background:#244ed0}.ff-app .ff-button--ghost{border-color:#e3e7eb;color:#202631}.ff-app .ff-icon-button{background:transparent;border:0}

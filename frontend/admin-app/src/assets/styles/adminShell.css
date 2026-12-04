@@ -1,16 +1,17 @@
 .ff-app,
-.ff-app * {
-  box-sizing: border-box;
-}
-
+.ff-app * { box-sizing: border-box; }
 .ff-app {
-  color: #122033;
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  padding: 24px 24px 32px;
+  width: 100%;
+  margin: 0;
+  padding: 8px 24px 24px;
+  color: #202631;
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
-
-@media (max-width: 960px) {
-  .ff-app {
-    padding: 18px 16px 24px;
-  }
+.ff-app button,
+.ff-app input,
+.ff-app textarea,
+.ff-app select {
+  font-family: inherit;
 }
+.ff-app :focus-visible { outline: 2px solid #8da7ff; outline-offset: 2px; }
+@media (max-width: 760px) { .ff-app { padding: 8px 12px 20px; } }

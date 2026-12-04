@@ -1,0 +1,171 @@
+.ff-tag-row {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0;
+  text-align: left;
+}
+
+.ff-tag-row:focus-visible {
+  border-radius: 5px;
+  outline: 2px solid #4263eb;
+  outline-offset: 3px;
+}
+
+.ff-tag-modal .ff-modal__dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.ff-tag-modal .ff-modal__header {
+  padding: 28px 24px 20px;
+}
+
+.ff-tag-modal .ff-modal__title {
+  font-size: 21px;
+  font-weight: 650;
+}
+
+.ff-tag-modal__subtitle {
+  color: #78869a;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 7px 0 0;
+}
+
+.ff-tag-modal .ff-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 20px 24px 16px;
+}
+
+.ff-tag-modal .ff-field__label,
+.ff-tag-color__label {
+  color: #4b5565;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+.ff-tag-modal .ff-input--main {
+  background: #fff;
+  border-color: #dce2eb;
+  border-radius: 8px;
+  height: 46px;
+}
+
+.ff-tag-color {
+  display: grid;
+  gap: 8px;
+}
+
+.ff-tag-color__hint,
+.ff-tag-color__value,
+.ff-tag-preview__hint,
+.ff-tag-usage {
+  color: #78869a;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.ff-tag-color__palette {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(6, 50px);
+  margin-top: 4px;
+}
+
+.ff-tag-color__option {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #dce2eb;
+  border-radius: 9px;
+  cursor: pointer;
+  display: flex;
+  height: 44px;
+  justify-content: center;
+  padding: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  width: 50px;
+}
+
+.ff-tag-color__option:hover {
+  border-color: var(--tag-color);
+}
+
+.ff-tag-color__option.is-selected {
+  border: 2px solid #4263eb;
+  box-shadow: 0 0 0 2px #4263eb18;
+}
+
+.ff-tag-color__swatch {
+  align-items: center;
+  background: var(--tag-color);
+  border-radius: 50%;
+  color: #fff;
+  display: inline-flex;
+  height: 26px;
+  justify-content: center;
+  width: 26px;
+}
+
+.ff-tag-color__check {
+  height: 16px;
+  width: 16px;
+}
+
+.ff-tag-preview {
+  background: #f8fafc;
+  border: 1px solid #dce2eb;
+  border-radius: 8px;
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+}
+
+.ff-tag-preview__title {
+  color: #252d3b;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.ff-tag-preview .ff-tag-badge {
+  justify-self: start;
+}
+
+.ff-tag-usage {
+  border-top: 1px solid #e1e6ee;
+  margin-top: 2px;
+  padding-top: 16px;
+}
+
+.ff-tag-modal .ff-actions {
+  border-top: 1px solid #e1e6ee;
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+@media (max-width: 520px) {
+  .ff-tag-modal .ff-modal__header,
+  .ff-tag-modal .ff-form {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .ff-tag-color__palette {
+    gap: 7px;
+    grid-template-columns: repeat(6, minmax(38px, 1fr));
+  }
+
+  .ff-tag-color__option {
+    width: 100%;
+  }
+}

@@ -53,3 +53,4 @@
   font-size: 13px;
   line-height: 1.4;
 }
+.ff-toggle__input:checked + .ff-toggle__track { background: #35895e; }

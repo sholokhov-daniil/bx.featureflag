@@ -1,0 +1,54 @@
+.ff-tag-badge {
+  align-items: center;
+  background: color-mix(in srgb, var(--tag-color, #64748b) 8%, white);
+  border: 1px solid color-mix(in srgb, var(--tag-color, #64748b) 22%, white);
+  border-radius: 5px;
+  color: var(--tag-color, #64748b);
+  display: inline-flex;
+  font-size: 12px;
+  gap: 6px;
+  line-height: 1.3;
+  max-width: 220px;
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ff-tag-badge:focus-visible {
+  outline: 2px solid #8da7ff;
+  outline-offset: 2px;
+}
+
+.ff-tag-badge__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ff-tag-badge::before {
+  background: var(--tag-color, #64748b);
+  border-radius: 50%;
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+}
+
+.ff-tag-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: min(360px, calc(100vw - 24px));
+  padding: 8px 11px;
+  border: 1px solid color-mix(in srgb, var(--tag-color, #64748b) 25%, #dfe5ed);
+  border-left: 3px solid var(--tag-color, #64748b);
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(32 38 49 / 14%);
+  color: #384455;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

@@ -1,8 +1,6 @@
 import type { RemovalState } from '@/types/featureFlag'
 
 export function dateToInputFormat(value: string): string {
-  console.log(value, "dateToInputFormat");
-
   const match = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/)
 
   if (match === null) {

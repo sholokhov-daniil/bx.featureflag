@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type {
   FeatureFlagItem,
+  FeatureTagItem,
   FeatureFlagsDisplayMode,
   FeatureFlagsDisplayOption,
   FeatureFlagsFilterCode,
@@ -9,7 +10,6 @@ import type {
 } from '@/types/featureFlag'
 import { Loc } from '@/utils/localization'
 import FeatureFlagsDisplay from './FeatureFlagsDisplay.vue'
-import FeatureFlagsDisplaySwitcher from './FeatureFlagsDisplaySwitcher.vue'
 import FeatureFlagsFilters from './FeatureFlagsFilters.vue'
 import FeatureFlagsPagination from './FeatureFlagsPagination.vue'
 import '../assets/styles/buttons.css'
@@ -30,6 +30,8 @@ defineProps<{
   pageSize: number
   processingCodes: string[]
   searchQuery: string
+  tags: FeatureTagItem[]
+  selectedTag: string
   sourceItems: number
   strategyTypes: StrategyTypeItem[]
   totalItems: number
@@ -42,6 +44,7 @@ const emit = defineEmits<{
   filterChange: [filter: FeatureFlagsFilterCode]
   pageChange: [page: number]
   searchChange: [query: string]
+  tagChange: [tag: string]
   toggle: [flag: FeatureFlagItem, value: boolean]
 }>()
 </script>
@@ -68,22 +71,17 @@ const emit = defineEmits<{
     <template v-else>
       <FeatureFlagsFilters
         :active-filter="activeFilter"
+        :display-mode="displayMode"
+        :display-options="displayOptions"
         :filters="filterItems"
         :search-query="searchQuery"
+        :selected-tag="selectedTag"
+        :tags="tags"
+        @display-mode-change="emit('displayModeChange', $event)"
         @filter-change="emit('filterChange', $event)"
         @search-change="emit('searchChange', $event)"
+        @tag-change="emit('tagChange', $event)"
       />
-
-      <div class="ff-list-toolbar">
-        <div class="ff-list-toolbar__group">
-          <span class="ff-list-toolbar__label">Вид</span>
-          <FeatureFlagsDisplaySwitcher
-            :mode="displayMode"
-            :options="displayOptions"
-            @change="emit('displayModeChange', $event)"
-          />
-        </div>
-      </div>
 
       <FeatureFlagsDisplay
         v-if="totalItems > 0"
@@ -101,7 +99,7 @@ const emit = defineEmits<{
       </div>
 
       <FeatureFlagsPagination
-        v-else
+        v-else-if="displayMode !== 'split'"
         :current-page="currentPage"
         :page-size="pageSize"
         :total-items="totalItems"

@@ -2,6 +2,10 @@
 import { computed, reactive, ref } from 'vue'
 import { collectErrorsFromPayload, extractErrorList, extractErrorText, type UiErrorItem } from '@/utils/apiErrors'
 import AdminFooter from './components/AdminFooter.vue'
+import FeatureTagBadge from './components/FeatureTagBadge.vue'
+import TagsTable from './components/TagsTable.vue'
+import type { FeatureTagItem } from './types/featureFlag'
+import { DEFAULT_TAG_COLOR, TAG_COLORS, getTagColorName } from './utils/tagColors'
 import './assets/styles/adminHero.css'
 import './assets/styles/adminShell.css'
 import './assets/styles/buttons.css'
@@ -11,12 +15,13 @@ import './assets/styles/modal.css'
 import './assets/styles/notice.css'
 import './assets/styles/panel.css'
 import './assets/styles/state.css'
-import './assets/styles/table.css'
+import './assets/styles/tagsPage.css'
+import './assets/styles/tagEditor.css'
 import './assets/styles/textUtilities.css'
 
-interface TagItem {
-  id: number
-  name: string
+interface TagItem extends FeatureTagItem {
+  featureFlagsCount?: number
+  enabledFlagsCount?: number
 }
 
 interface BootstrapConfig {
@@ -54,6 +59,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   back: []
+  showFlags: [tagId: number]
 }>()
 
 const bootstrap: BootstrapConfig = window.SholokhovFeatureFlagAdmin ?? {
@@ -62,7 +68,7 @@ const bootstrap: BootstrapConfig = window.SholokhovFeatureFlagAdmin ?? {
 }
 
 const messages = {
-  subtitle: '',
+  pageSubtitle: 'Организуйте фича-флаги по модулям, проектам и назначению.',
   add: 'Добавить тег',
   createTitle: 'Новый тег',
   editTitle: 'Настройки тега',
@@ -80,11 +86,13 @@ const messages = {
   deleteConfirm: 'Удалить тег?',
   closeLabel: 'Закрыть',
   openDetail: 'Открыть настройки тега',
-  panelTitle: 'Теги',
-  panelCaption: 'Предустановленные теги для фича-флагов',
-  totalLabel: 'Тегов в системе',
   namePlaceholder: 'Например, Checkout',
+  colorLabel: 'Цвет тега',
+  colorHint: 'Выберите цвет, чтобы отличать группы фича-флагов.',
+  previewTitle: 'Предпросмотр',
+  previewHint: 'Так тег будет выглядеть в списках флагов.',
   goToFlags: 'К фича-флагам',
+  documentation: 'Документация',
   ...bootstrap.messages,
 }
 
@@ -116,11 +124,12 @@ const notice = ref<{ type: NoticeType; text: string } | null>(null)
 
 const form = reactive({
   name: '',
+  color: DEFAULT_TAG_COLOR,
 })
 
-const totalTags = computed(() => `${tags.value.length}`)
 const isEditMode = computed(() => modalMode.value === 'edit')
 const modalTitle = computed(() => (isEditMode.value ? messages.editTitle : messages.createTitle))
+const selectedColorName = computed(() => getTagColorName(form.color))
 
 void loadTags()
 
@@ -147,6 +156,7 @@ function openCreateModal(): void {
   modalMode.value = 'create'
   editingId.value = 0
   resetForm()
+  form.color = '#3974cf'
   resetFieldErrors()
   formErrors.value = []
   formNotice.value = null
@@ -157,6 +167,7 @@ function openEditModal(tag: TagItem): void {
   modalMode.value = 'edit'
   editingId.value = tag.id
   form.name = tag.name
+  form.color = tag.color || DEFAULT_TAG_COLOR
   resetFieldErrors()
   formErrors.value = []
   formNotice.value = null
@@ -189,18 +200,22 @@ async function submitForm(): Promise<void> {
       const response = await runAction<{ tag: TagItem }>(actions.tagUpdate, {
         id: editingId.value,
         name: form.name.trim(),
+        color: form.color,
       })
       replaceTag(response.tag)
       form.name = response.tag.name
+      form.color = response.tag.color
       formNotice.value = { type: 'success', text: messages.updatedSuccess }
     } else {
       const response = await runAction<{ tag: TagItem }>(actions.tagCreate, {
         name: form.name.trim(),
+        color: form.color,
       })
       tags.value = [response.tag, ...tags.value]
       modalMode.value = 'edit'
       editingId.value = response.tag.id
       form.name = response.tag.name
+      form.color = response.tag.color
       formNotice.value = { type: 'success', text: messages.createdSuccess }
     }
   } catch (error) {
@@ -246,6 +261,10 @@ function goToFlags(): void {
   window.location.href = urls.flagsPage
 }
 
+function showFlagsForTag(tagId: number): void {
+  emit('showFlags', tagId)
+}
+
 function replaceTag(tag: TagItem): void {
   const index = tags.value.findIndex((item) => item.id === tag.id)
   if (index === -1) {
@@ -253,13 +272,23 @@ function replaceTag(tag: TagItem): void {
     return
   }
 
+  const previous = tags.value[index]
+  if (!previous) {
+    return
+  }
+
   const next = [...tags.value]
-  next[index] = tag
+  next[index] = {
+    ...tag,
+    featureFlagsCount: previous.featureFlagsCount,
+    enabledFlagsCount: previous.enabledFlagsCount,
+  }
   tags.value = next
 }
 
 function resetForm(): void {
   form.name = ''
+  form.color = DEFAULT_TAG_COLOR
 }
 
 function resetFieldErrors(): void {
@@ -375,26 +404,38 @@ function extractErrorField(customData: unknown): TagFieldKey | null {
 </script>
 
 <template>
-  <section class="ff-app">
-    <header class="ff-hero">
+  <section class="ff-app ff-tags-page">
+    <header class="ff-hero ff-tags-hero">
       <div class="ff-hero__content">
-        <p v-if="messages.subtitle" class="ff-hero__eyebrow">
-          {{ messages.subtitle }}
-        </p>
-        <div class="ff-hero__summary">
-          <div>
-            <div class="ff-hero__count">{{ totalTags }}</div>
-            <div class="ff-hero__label">{{ messages.totalLabel }}</div>
-          </div>
-          <div class="ff-actions__group">
-            <button type="button" class="ff-button ff-button--ghost" :disabled="!canGoToFlags" @click="goToFlags">
-              {{ messages.goToFlags }}
-            </button>
-            <button v-if="canWrite" type="button" class="ff-button ff-button--primary" @click="openCreateModal">
-              {{ messages.add }}
-            </button>
-          </div>
-        </div>
+        <p>{{ messages.pageSubtitle }}</p>
+      </div>
+      <div class="ff-actions__group">
+        <a
+          class="ff-doc-link"
+          href="https://github.com/sholokhov-daniil/bx.featureflag/wiki"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 4h6a2 2 0 0 1 2 2v15a3 3 0 0 0-3-3H4zm16 0h-6a2 2 0 0 0-2 2v15a3 3 0 0 1 3-3h5z" />
+          </svg>
+          <span>{{ messages.documentation }}</span>
+          <svg class="ff-doc-link__external" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M6 3h7v7M13 3 6 10M11 13H3V5" />
+          </svg>
+        </a>
+        <button type="button" class="ff-button ff-button--ghost" :disabled="!canGoToFlags" @click="goToFlags">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M12.5 4 6 10l6.5 6M6.5 10H17" />
+          </svg>
+          {{ messages.goToFlags }}
+        </button>
+        <button v-if="canWrite" type="button" class="ff-button ff-button--primary" @click="openCreateModal">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 4v12M4 10h12" />
+          </svg>
+          {{ messages.add }}
+        </button>
       </div>
     </header>
 
@@ -402,55 +443,28 @@ function extractErrorField(customData: unknown): TagFieldKey | null {
       {{ notice.text }}
     </div>
 
-    <section class="ff-panel">
-      <div class="ff-panel__header">
-        <div>
-          <h2 class="ff-panel__title">{{ messages.panelTitle }}</h2>
-          <p class="ff-panel__caption">{{ messages.panelCaption }}</p>
-        </div>
-      </div>
-
-      <div v-if="isListLoading" class="ff-state">{{ messages.loading }}</div>
-      <div v-else-if="listError" class="ff-state ff-state--error">{{ listError }}</div>
-      <div v-else-if="tags.length === 0" class="ff-empty">
-        <div class="ff-empty__title">{{ messages.empty }}</div>
-        <button v-if="canWrite" type="button" class="ff-button ff-button--primary" @click="openCreateModal">
-          {{ messages.add }}
-        </button>
-      </div>
-      <div v-else class="ff-table-wrap">
-        <table class="ff-table ff-table--tags">
-          <thead>
-            <tr>
-              <th>{{ messages.name }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tag in tags" :key="tag.id">
-              <td>
-                <button
-                  type="button"
-                  class="ff-flag-cell__title"
-                  :aria-label="messages.openDetail"
-                  @click="openEditModal(tag)"
-                >
-                  {{ tag.name }}
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+    <TagsTable
+      :tags="tags"
+      :is-loading="isListLoading"
+      :error="listError"
+      :can-write="canWrite"
+      :loading-label="messages.loading"
+      :empty-label="messages.empty"
+      :add-label="messages.add"
+      @edit="openEditModal"
+      @add="openCreateModal"
+      @show-flags="showFlagsForTag"
+    />
 
     <AdminFooter />
 
     <transition name="ff-modal-fade">
-      <div v-if="isModalOpen" class="ff-modal">
+      <div v-if="isModalOpen" class="ff-modal ff-tag-modal">
         <div class="ff-modal__dialog">
           <div class="ff-modal__header">
             <div>
               <h3 class="ff-modal__title">{{ modalTitle }}</h3>
+              <p class="ff-tag-modal__subtitle">Группировка фича-флагов по назначению.</p>
             </div>
             <button type="button" class="ff-icon-button" :aria-label="messages.closeLabel" @click="dismissModal">
               ×
@@ -467,7 +481,7 @@ function extractErrorField(customData: unknown): TagFieldKey | null {
             </div>
 
             <label v-if="canWrite" class="ff-field">
-              <span class="ff-field__label">{{ messages.name }}</span>
+              <span class="ff-field__label">{{ messages.name }} *</span>
               <input
                 v-model="form.name"
                 type="text"
@@ -483,6 +497,38 @@ function extractErrorField(customData: unknown): TagFieldKey | null {
               <span class="ff-field__label">{{ messages.name }}</span>
               <span class="ff-field__value">{{ form.name || '—' }}</span>
             </div>
+
+            <section class="ff-tag-color" aria-labelledby="ff-tag-color-label">
+              <span id="ff-tag-color-label" class="ff-tag-color__label">{{ messages.colorLabel }}</span>
+              <p class="ff-tag-color__hint">{{ messages.colorHint }}</p>
+              <div class="ff-tag-color__palette" role="group" :aria-label="messages.colorLabel">
+                <button
+                  v-for="option in TAG_COLORS"
+                  :key="option.color"
+                  type="button"
+                  class="ff-tag-color__option"
+                  :class="{ 'is-selected': form.color === option.color }"
+                  :style="{ '--tag-color': option.color }"
+                  :aria-label="`${option.name}, ${option.color}`"
+                  :aria-pressed="form.color === option.color"
+                  :disabled="!canWrite || isSaving || isDeleting"
+                  @click="form.color = option.color"
+                >
+                  <span class="ff-tag-color__swatch" aria-hidden="true">
+                    <svg v-if="form.color === option.color" class="ff-tag-color__check" viewBox="0 0 16 16" fill="none">
+                      <path d="m3.5 8 3 3 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+                    </svg>
+                  </span>
+                </button>
+              </div>
+              <p class="ff-tag-color__value">{{ selectedColorName }} · {{ form.color }}</p>
+            </section>
+
+            <section class="ff-tag-preview">
+              <strong class="ff-tag-preview__title">{{ messages.previewTitle }}</strong>
+              <p class="ff-tag-preview__hint">{{ messages.previewHint }}</p>
+              <FeatureTagBadge :tag="{ name: form.name.trim() || 'Название тега', color: form.color }" />
+            </section>
 
             <div v-if="canWrite" class="ff-actions">
               <div class="ff-actions__group">

@@ -59,3 +59,4 @@
     padding: 16px;
   }
 }
+.ff-modal{justify-content:flex-end;align-items:stretch;padding:0;background:#17233755}.ff-modal__dialog{width:min(520px,100%);max-width:520px;max-height:100vh;border-radius:0;box-shadow:-8px 0 35px #15233b15}.ff-modal__title{font-size:21px;font-weight:650}.ff-modal__header{padding:23px 24px 19px}

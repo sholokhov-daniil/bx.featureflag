@@ -1,0 +1,46 @@
+.ff-feature-flag-modal .ff-modal__dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  max-height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ff-feature-flag-modal .ff-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+
+.ff-feature-flag-modal__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 24px 24px;
+}
+
+.ff-feature-flag-modal .ff-actions {
+  align-items: center;
+  background: #fff;
+  border-top: 1px solid #e1e6ee;
+  flex: 0 0 auto;
+  flex-direction: row;
+  margin: 0;
+  padding: 16px 24px;
+}
+
+@media (max-width: 520px) {
+  .ff-feature-flag-modal__body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .ff-feature-flag-modal .ff-actions {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}

@@ -4,7 +4,8 @@
 
 .ff-table {
   border-collapse: collapse;
-  min-width: 1120px;
+  font-family: inherit;
+  table-layout: auto;
   width: 100%;
 }
 
@@ -14,19 +15,35 @@
 
 .ff-table th,
 .ff-table td {
-  border-bottom: 1px solid #edf2f8;
-  padding: 16px 20px;
+  border-bottom: 1px solid #edf0f3;
+  padding: 13px 16px;
   text-align: left;
   vertical-align: middle;
 }
 
+.ff-table th:first-child,
+.ff-table td:first-child {
+  padding-left: 20px;
+}
+
+.ff-table th:last-child,
+.ff-table td:last-child {
+  padding-right: 20px;
+}
+
 .ff-table th {
-  background: #f9fbfe;
-  color: #6a7b91;
+  background: #f9fafb;
+  color: #7a8492;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 550;
   line-height: 1.4;
-  text-transform: uppercase;
+  padding-bottom: 11px;
+  padding-top: 11px;
+  white-space: nowrap;
+}
+
+.ff-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .ff-table tbody tr {
@@ -34,5 +51,13 @@
 }
 
 .ff-table tbody tr:hover {
-  background: #f8fbff;
+  background: #fafbfc;
+}
+
+@media (max-width: 1100px) {
+  .ff-table th,
+  .ff-table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 }
