@@ -17,7 +17,7 @@ use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
 use Sholokhov\Featureflag\Domain\Repository\TagRepositoryInterface;
 use Sholokhov\Featureflag\Domain\Rule\FeatureRuleRegistryInterface;
 use Sholokhov\Featureflag\Domain\Strategy\StrategyRegistryInterface as RuntimeStrategyRegistry;
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Facade\FeatureInterface;
 use Sholokhov\Featureflag\Presentation\Port\FeatureServiceFactoryInterface;
 use Sholokhov\Featureflag\Presentation\Admin\Strategy\StrategyRegistryInterface as AdminStrategyRegistry;

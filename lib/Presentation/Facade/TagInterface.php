@@ -11,7 +11,7 @@ use Sholokhov\Featureflag\Domain\Entity\Tag;
  * Публичный контракт для получения и управления тегами фича-флагов.
  *
  * После подключения модуля через Bitrix\Main\Loader::includeModule('sholokhov.featureflag')
- * предоставляется фабрикой Sholokhov\Featureflag\TagFactory. Конкретная реализация
+ * предоставляется фабрикой Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory. Конкретная реализация
  * выбирается при регистрации сервисов модуля. Ошибки получения сервиса из фабрики
  * передаются вызывающему коду.
  *
@@ -29,7 +29,7 @@ use Sholokhov\Featureflag\Domain\Entity\Tag;
  * Пример использования после подключения ядра Битрикс:
  * ```php
  * use Bitrix\Main\Loader;
- * use Sholokhov\Featureflag\TagFactory;
+ * use Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory;
  *
  * if (!Loader::includeModule('sholokhov.featureflag')) {
  *     throw new \RuntimeException('Модуль sholokhov.featureflag не установлен');
@@ -63,7 +63,7 @@ interface TagInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\TagFactory::get()->list(limit: 20, offset: 0);
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::get()->list(limit: 20, offset: 0);
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -90,7 +90,7 @@ interface TagInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\TagFactory::get()->get(7);
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::get()->get(7);
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -123,7 +123,7 @@ interface TagInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\TagFactory::get()->create('CRM');
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::get()->create('CRM');
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -154,7 +154,7 @@ interface TagInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\TagFactory::get()->rename(7, 'Каталог');
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::get()->rename(7, 'Каталог');
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));
@@ -184,7 +184,7 @@ interface TagInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\TagFactory::get()->delete(7);
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory::get()->delete(7);
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));

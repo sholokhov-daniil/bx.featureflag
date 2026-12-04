@@ -157,7 +157,7 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 Если флаг `crm.application.v2` уже создан через административную часть, повторная регистрация не требуется.
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 $data = new FeatureFlagData(
@@ -190,7 +190,7 @@ echo $feature->code;
 Приложение обращается к флагу по тому же коду, который был указан при создании:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 if (FeatureFactory::get()->isEnabled('crm.application.v2')) {
     echo 'Доступна новая карточка заявки';
@@ -229,7 +229,7 @@ if (FeatureFactory::get()->isEnabled('crm.application.v2')) {
 `FeatureFactory::get()->unregister(string $code)` удаляет сохранённый флаг вместе с его настройками по уникальному коду. Метод можно использовать, например, при откате миграции, в которой флаг был зарегистрирован.
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 $result = FeatureFactory::get()->unregister('crm.application.v2');
 
@@ -252,9 +252,9 @@ echo $feature->code;
 После подключения модуля `TagFactory::get()` возвращает `TagInterface` для работы с тегами:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
-use Sholokhov\Featureflag\TagFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory;
 
 $tags = TagFactory::get();
 $result = $tags->create('CRM');
@@ -310,7 +310,7 @@ if (!$result->isSuccess()) {
 `FeatureFactory::get()->when()` принимает код флага и два действия. Выполняется только действие, соответствующее результату проверки:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 FeatureFactory::get()->when(
     'crm.application.v2',
@@ -355,7 +355,7 @@ ID пользователя или группы — числовой идент�
 Следующий пример создаёт отдельный флаг `crm.application.v2.ip`:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 $data = new FeatureFlagData(
@@ -668,7 +668,7 @@ return new class extends Migration {
 свою реализацию фабрики без локатора. Прикладные сценарии выполняют операции,
 а `Feature` преобразует их результаты и ошибки в публичный контракт.
 Сам `Feature` не обращается к локатору. При подключении модуля `include.php` экспортирует
-короткие имена `Sholokhov\Featureflag\FeatureInterface` и `Sholokhov\Featureflag\FeatureFactory`
+короткие имена `Sholokhov\Featureflag\Presentation\Facade\FeatureInterface` и `Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;`
 через aliases. Они обозначают те же типы, не создавая отдельных реализаций.
 
 Domain содержит сущности, правила и доменные контракты; Application — прикладные сценарии
