@@ -8,11 +8,12 @@ import { Loc } from '@/utils/localization'
 import '../assets/styles/form.css'
 import '../assets/styles/strategies.css'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   getStrategyFields: (code: string) => StrategyField[]
   strategies: FeatureFlagStrategyFormItem[]
+  showLabel?: boolean
   strategyTypes: StrategyTypeItem[]
-}>()
+}>(), { showLabel: true })
 
 function getStrategyName(code: string): string {
   return props.strategyTypes.find((item) => item.code === code)?.name ?? code
@@ -55,7 +56,7 @@ function formatValue(value: unknown): string {
 
 <template>
   <div class="ff-field ff-field--full">
-    <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_STRATEGIES_TITLE') }}</span>
+    <span v-if="showLabel" class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_STRATEGIES_TITLE') }}</span>
 
     <div v-if="strategies.length === 0" class="ff-field__value">
       {{ Loc('SHOLOKHOV_FEATUREFLAG_STRATEGIES_ALL') }}

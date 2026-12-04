@@ -1,0 +1,245 @@
+.ff-tags-table {
+  border-color: #e3e7eb;
+  border-radius: 7px;
+  box-shadow: none;
+}
+
+.ff-tags-table__toolbar {
+  align-items: center;
+  border-bottom: 1px solid #e3e7eb;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  min-height: 66px;
+  padding: 14px 20px;
+}
+
+.ff-tags-table__title {
+  align-items: center;
+  color: #172033;
+  display: inline-flex;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.ff-tags-table__count {
+  background: #eef1f5;
+  border-radius: 4px;
+  color: #69788d;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  min-width: 18px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.ff-tags-table__search {
+  align-items: center;
+  border: 1px solid #dfe5ed;
+  border-radius: 7px;
+  color: #8793a5;
+  display: flex;
+  gap: 8px;
+  height: 36px;
+  max-width: 300px;
+  padding: 0 11px;
+  width: 100%;
+}
+
+.ff-tags-table__search:focus-within {
+  border-color: #8da7ff;
+  box-shadow: 0 0 0 2px rgba(57, 116, 207, 0.1);
+}
+
+.ff-tags-table__search svg {
+  fill: none;
+  flex: 0 0 auto;
+  height: 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+  width: 16px;
+}
+
+.ff-tags-table__search input {
+  background: transparent;
+  border: 0;
+  color: #202631;
+  font: inherit;
+  min-width: 0;
+  outline: 0;
+  width: 100%;
+}
+
+.ff-tags-table__search input::placeholder {
+  color: #8793a5;
+}
+
+.ff-tags-table__grid {
+  min-width: 600px;
+  table-layout: fixed;
+}
+
+.ff-tags-table__name-column { width: 42%; }
+.ff-tags-table__flags-column { width: 21%; }
+.ff-tags-table__enabled-column { width: 33%; }
+.ff-tags-table__action-column { width: 52px; }
+
+.ff-tags-table .ff-table th,
+.ff-tags-table .ff-table td {
+  border-bottom-color: #e8ebef;
+  padding-bottom: 20px;
+  padding-top: 20px;
+}
+
+.ff-tags-table .ff-table th {
+  background: #f9fafb;
+  color: #69788d;
+  font-size: 12px;
+  font-weight: 550;
+  padding-bottom: 11px;
+  padding-top: 11px;
+}
+
+.ff-tags-table .ff-table th:first-child,
+.ff-tags-table .ff-table td:first-child {
+  padding-left: 20px;
+}
+
+.ff-tags-table .ff-table th:last-child,
+.ff-tags-table .ff-table td:last-child {
+  padding-right: 20px;
+}
+
+.ff-tags-table .ff-table tbody tr:hover {
+  background: #fcfcfd;
+}
+
+.ff-tags-table__tag-name {
+  align-items: center;
+  color: #172033;
+  display: inline-flex;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ff-tags-table__grid td:nth-child(2),
+.ff-tags-table__grid td:nth-child(3) {
+  color: #697382;
+  font-size: 13px;
+}
+
+.ff-tags-table__color-dot {
+  background: var(--tag-color, #64748b);
+  border-radius: 50%;
+  flex: 0 0 6px;
+  height: 6px;
+  width: 6px;
+}
+
+.ff-tags-table__flags-link {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: #69788d;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.ff-tags-table__flags-link:hover:not(:disabled) {
+  color: #315ee8;
+}
+
+.ff-tags-table__flags-link:disabled {
+  cursor: default;
+}
+
+.ff-tags-table__flags-link svg {
+  fill: none;
+  height: 13px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+  width: 13px;
+}
+
+.ff-tags-table__action-cell {
+  text-align: right !important;
+}
+
+.ff-tags-table__edit {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #78869a;
+  cursor: pointer;
+  display: inline-flex;
+  height: 28px;
+  justify-content: center;
+  padding: 5px;
+  width: 28px;
+}
+
+.ff-tags-table__edit:hover {
+  background: #f1f4f8;
+  color: #315ee8;
+}
+
+.ff-tags-table__edit svg {
+  fill: none;
+  height: 16px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  width: 16px;
+}
+
+.ff-tags-table__empty {
+  align-items: center;
+  color: #69788d;
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  min-height: 130px;
+}
+
+.ff-tags-table__footer {
+  border-top: 1px solid #e3e7eb;
+  color: #78869a;
+  font-size: 12px;
+  min-height: 45px;
+  padding: 13px 20px;
+}
+
+.ff-visually-hidden {
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+@media (max-width: 760px) {
+  .ff-tags-table__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .ff-tags-table__search {
+    max-width: none;
+  }
+}

@@ -6,17 +6,24 @@ import FeatureFlagsView from './views/FeatureFlagsView.vue'
 
 const currentView = ref<AdminView>(window.SholokhovFeatureFlagAdmin?.view ?? 'flags')
 const canWrite = window.SholokhovFeatureFlagAdmin?.canWrite === true
+const selectedTagId = ref('')
 
 function openTagsPage(): void {
   currentView.value = 'tags'
 }
 
 function openFlagsPage(): void {
+  selectedTagId.value = ''
+  currentView.value = 'flags'
+}
+
+function showFlagsForTag(tagId: number): void {
+  selectedTagId.value = String(tagId)
   currentView.value = 'flags'
 }
 </script>
 
 <template>
-  <TagsApp v-if="currentView === 'tags'" embedded :can-write="canWrite" @back="openFlagsPage" />
-  <FeatureFlagsView v-else :can-write="canWrite" @manage-tags="openTagsPage" />
+  <TagsApp v-if="currentView === 'tags'" embedded :can-write="canWrite" @back="openFlagsPage" @show-flags="showFlagsForTag" />
+  <FeatureFlagsView v-else :can-write="canWrite" :initial-tag-id="selectedTagId" @manage-tags="openTagsPage" />
 </template>

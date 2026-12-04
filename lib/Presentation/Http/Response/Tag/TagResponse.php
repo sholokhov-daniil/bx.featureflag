@@ -15,7 +15,10 @@ final readonly class TagResponse implements Arrayable
     public function __construct(
         public int $id,
         public string $name,
-        public int $sort
+        public int $sort,
+        public string $color = '#64748b',
+        public int $featureFlagsCount = 0,
+        public int $enabledFlagsCount = 0,
     )
     {
     }
@@ -27,19 +30,26 @@ final readonly class TagResponse implements Arrayable
      *
      * @return static
      */
-    public static function fromEntity(Tag $tag): static
+    public static function fromEntity(
+        Tag $tag,
+        int $featureFlagsCount = 0,
+        int $enabledFlagsCount = 0,
+    ): static
     {
         return new static(
             id: $tag->getId(),
             name: $tag->getName(),
-            sort: $tag->getSort()
+            sort: $tag->getSort(),
+            color: $tag->getColor(),
+            featureFlagsCount: $featureFlagsCount,
+            enabledFlagsCount: $enabledFlagsCount,
         );
     }
 
     /**
      * Преобразование структуры ответа в ассоциативный массив
      *
-     * @return array{id: int, name: string, sort: int}
+     * @return array{id: int, name: string, sort: int, color: string, featureFlagsCount: int, enabledFlagsCount: int}
      */
     public function toArray(): array
     {
@@ -47,6 +57,9 @@ final readonly class TagResponse implements Arrayable
             'id' => $this->id,
             'name' => $this->name,
             'sort' => $this->sort,
+            'color' => $this->color,
+            'featureFlagsCount' => $this->featureFlagsCount,
+            'enabledFlagsCount' => $this->enabledFlagsCount,
         ];
     }
 }

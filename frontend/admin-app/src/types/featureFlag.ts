@@ -7,6 +7,7 @@ export interface FeatureFlagUser {
 export interface FeatureTagItem {
   id: number
   name: string
+  color: string
 }
 
 export interface FeatureFlagItem {
@@ -204,7 +205,7 @@ export type NoticeType = 'success' | 'error'
 export type ModalMode = 'create' | 'edit'
 export type FormFieldKey = 'code' | 'name' | 'description' | 'enabled' | 'tagId' | 'strategies'
 export type AdminView = 'flags' | 'tags'
-export type FeatureFlagsDisplayMode = 'cards' | 'table'
+export type FeatureFlagsDisplayMode = 'split' | 'cards' | 'table'
 export type FeatureFlagsFilterCode = 'all' | 'enabled' | 'disabled' | 'deleting' | 'expired'
 export type FeatureFlagEditableField = 'code' | 'name' | 'description' | 'enabled' | 'tagId' | 'removePlannedAt'
 export type RemovalState = 'expired' | 'today' | null

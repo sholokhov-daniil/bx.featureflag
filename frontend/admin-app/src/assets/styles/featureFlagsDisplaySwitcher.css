@@ -1,0 +1,61 @@
+.ff-view-switch {
+  align-items: center;
+  background: #f8f9fa;
+  border: 1px solid #e3e7eb;
+  border-radius: 7px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+}
+
+.ff-view-switch__button {
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: #697382;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 12px;
+  gap: 5px;
+  height: 28px;
+  justify-content: center;
+  min-width: 0;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.ff-view-switch__button:hover {
+  color: #202631;
+}
+
+.ff-view-switch__button.is-active {
+  background: #fff;
+  box-shadow: 0 0 0 1px #e1e4ea;
+  color: #202631;
+}
+
+.ff-view-switch__icon {
+  color: currentColor;
+  fill: none;
+  flex: 0 0 auto;
+  height: 14px;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  width: 14px;
+}
+
+@media (max-width: 600px) {
+  .ff-view-switch {
+    flex: 1;
+  }
+
+  .ff-view-switch__button {
+    flex: 1;
+    min-width: 0;
+  }
+}

@@ -28,7 +28,9 @@ final class FeatureFlagMapperTest extends TestCase
         $withTag->set(FeatureTable::FIELD_TAG_ID, 7);
 
         $tags = $this->createMock(TagRepositoryInterface::class);
-        $tags->expects(self::once())->method('findByIds')->with([7])->willReturn([new Tag('Tag', id: 7)]);
+        $tags->expects(self::once())->method('findByIds')->with([7])->willReturn([
+            new Tag('Tag', id: 7, color: '#3974cf'),
+        ]);
         $users = $this->createStub(UserRepositoryInterface::class);
         $users->method('findByIds')->willReturn(new UserCollection());
 
@@ -40,6 +42,6 @@ final class FeatureFlagMapperTest extends TestCase
         self::assertNull($items[0]['tagId']);
         self::assertNull($items[0]['tag']);
         self::assertSame(7, $items[1]['tagId']);
-        self::assertSame(['id' => 7, 'name' => 'Tag'], $items[1]['tag']);
+        self::assertSame(['id' => 7, 'name' => 'Tag', 'color' => '#3974cf'], $items[1]['tag']);
     }
 }

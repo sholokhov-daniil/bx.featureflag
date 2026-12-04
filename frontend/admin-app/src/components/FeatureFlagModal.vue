@@ -22,6 +22,7 @@ import '../assets/styles/buttons.css'
 import '../assets/styles/form.css'
 import '../assets/styles/modal.css'
 import '../assets/styles/state.css'
+import '../assets/styles/featureFlagEditor.css'
 
 const props = defineProps<{
   canWrite: boolean
@@ -96,7 +97,7 @@ function submit(): void {
   <transition name="ff-modal-fade">
     <div
       v-if="isOpen"
-      class="ff-modal"
+      class="ff-modal ff-feature-flag-modal"
       @mousedown.self="armOverlayClose"
       @click.self="handleOverlayClick"
     >
@@ -122,161 +123,163 @@ function submit(): void {
         </div>
 
         <form v-else class="ff-form" @submit.prevent="submit">
-          <div v-if="formErrors.length" class="ff-form-errors">
-            <div v-for="error in formErrors" :key="error">
-              {{ error }}
+          <div class="ff-feature-flag-modal__body">
+            <div v-if="formErrors.length" class="ff-form-errors">
+              <div v-for="error in formErrors" :key="error">
+                {{ error }}
+              </div>
             </div>
-          </div>
 
-          <div v-if="formNotice" class="ff-form-notice" :class="`is-${formNotice.type}`">
-            {{ formNotice.text }}
-          </div>
+            <div v-if="formNotice" class="ff-form-notice" :class="`is-${formNotice.type}`">
+              {{ formNotice.text }}
+            </div>
 
-          <div class="ff-form__grid">
-            <div class="ff-field">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_ENABLED') }}</span>
-              <div class="ff-field__value">
-                <ToggleSwitch
-                  v-if="canWrite"
-                  :checked="form.enabled"
-                  :disabled="isSaving || isDeleting"
-                  :label-on="Loc('SHOLOKHOV_FEATUREFLAG_STATUS_ON')"
-                  :label-off="Loc('SHOLOKHOV_FEATUREFLAG_STATUS_OFF')"
-                  @change="emit('updateFormField', 'enabled', $event)"
+            <div class="ff-form__grid">
+              <div class="ff-field">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_ENABLED') }}</span>
+                <div class="ff-field__value">
+                  <ToggleSwitch
+                    v-if="canWrite"
+                    :checked="form.enabled"
+                    :disabled="isSaving || isDeleting"
+                    :label-on="Loc('SHOLOKHOV_FEATUREFLAG_STATUS_ON')"
+                    :label-off="Loc('SHOLOKHOV_FEATUREFLAG_STATUS_OFF')"
+                    @change="emit('updateFormField', 'enabled', $event)"
+                  />
+                  <FeatureFlagStatusBadge v-else :enabled="form.enabled" />
+                </div>
+                <div v-if="fieldErrors.enabled.length" class="ff-field-errors">
+                  <div v-for="(error, index) in fieldErrors.enabled" :key="`enabled-${index}-${error}`">
+                    {{ error }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="ff-field">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_CODE') }}</span>
+                <input
+                  v-if="canWrite && !isEditMode"
+                  :value="form.code"
+                  type="text"
+                  class="ff-input ff-input--code"
+                  :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_CODE_PLACEHOLDER')"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                  @input="updateTextField('code', $event)"
                 />
-                <FeatureFlagStatusBadge v-else :enabled="form.enabled" />
-              </div>
-              <div v-if="fieldErrors.enabled.length" class="ff-field-errors">
-                <div v-for="(error, index) in fieldErrors.enabled" :key="`enabled-${index}-${error}`">
-                  {{ error }}
+                <div v-else class="ff-field__value ff-field__value--mono">
+                  {{ editingCode || form.code }}
+                </div>
+                <div v-if="fieldErrors.code.length" class="ff-field-errors">
+                  <div v-for="(error, index) in fieldErrors.code" :key="`code-${index}-${error}`">
+                    {{ error }}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div class="ff-field">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_CODE') }}</span>
-              <input
-                v-if="canWrite && !isEditMode"
-                :value="form.code"
-                type="text"
-                class="ff-input ff-input--code"
-                :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_CODE_PLACEHOLDER')"
-                autocapitalize="off"
-                autocomplete="off"
-                spellcheck="false"
-                @input="updateTextField('code', $event)"
-              />
-              <div v-else class="ff-field__value ff-field__value--mono">
-                {{ editingCode || form.code }}
+              <label v-if="canWrite" class="ff-field">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAGS_FIELD_NAME') }}</span>
+                <input
+                  :value="form.name"
+                  type="text"
+                  :class="['ff-input', 'ff-input--main', { 'is-invalid': fieldErrors.name.length > 0 }]"
+                  :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_TAGS_NAME_PLACEHOLDER')"
+                  :aria-invalid="fieldErrors.name.length > 0 ? 'true' : 'false'"
+                  @input="updateTextField('name', $event)"
+                />
+                <div v-if="fieldErrors.name.length" class="ff-field-errors">
+                  <div v-for="(error, index) in fieldErrors.name" :key="`name-${index}-${error}`">
+                    {{ error }}
+                  </div>
+                </div>
+              </label>
+              <div v-else class="ff-field">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAGS_FIELD_NAME') }}</span>
+                <span class="ff-field__value">{{ form.name || '—' }}</span>
               </div>
-              <div v-if="fieldErrors.code.length" class="ff-field-errors">
-                <div v-for="(error, index) in fieldErrors.code" :key="`code-${index}-${error}`">
-                  {{ error }}
+
+              <div class="ff-field">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_TAG') }}</span>
+                <select
+                  v-if="canWrite"
+                  :value="form.tagId"
+                  :class="['ff-select', { 'is-invalid': fieldErrors.tagId.length > 0 }]"
+                  :disabled="isSaving || isDeleting"
+                  @change="updateTextField('tagId', $event)"
+                >
+                  <option value="">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAG_WITHOUT') }}</option>
+                  <option v-for="tagItem in tags" :key="tagItem.id" :value="String(tagItem.id)">
+                    {{ tagItem.name }}
+                  </option>
+                </select>
+                <span v-else class="ff-field__value">{{ selectedTagName }}</span>
+                <div v-if="fieldErrors.tagId.length" class="ff-field-errors">
+                  <div v-for="(error, index) in fieldErrors.tagId" :key="`tagId-${index}-${error}`">
+                    {{ error }}
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <label v-if="canWrite" class="ff-field">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAGS_FIELD_NAME') }}</span>
-              <input
-                :value="form.name"
-                type="text"
-                :class="['ff-input', 'ff-input--main', { 'is-invalid': fieldErrors.name.length > 0 }]"
-                :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_TAGS_NAME_PLACEHOLDER')"
-                :aria-invalid="fieldErrors.name.length > 0 ? 'true' : 'false'"
-                @input="updateTextField('name', $event)"
-              />
-              <div v-if="fieldErrors.name.length" class="ff-field-errors">
-                <div v-for="(error, index) in fieldErrors.name" :key="`name-${index}-${error}`">
-                  {{ error }}
+              <label v-if="canWrite" class="ff-field ff-field--full">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_DESCRIPTION') }}</span>
+                <textarea
+                  :value="form.description"
+                  :class="['ff-textarea', 'ff-textarea--main', { 'is-invalid': fieldErrors.description.length > 0 }]"
+                  rows="5"
+                  :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_DESCRIPTION_PLACEHOLDER')"
+                  :aria-invalid="fieldErrors.description.length > 0 ? 'true' : 'false'"
+                  @input="updateTextField('description', $event)"
+                ></textarea>
+                <div v-if="fieldErrors.description.length" class="ff-field-errors">
+                  <div v-for="(error, index) in fieldErrors.description" :key="`description-${index}-${error}`">
+                    {{ error }}
+                  </div>
                 </div>
+              </label>
+              <div v-else class="ff-field ff-field--full">
+                <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_DESCRIPTION') }}</span>
+                <span class="ff-field__value ff-field__value--multiline">{{ form.description || '—' }}</span>
               </div>
-            </label>
-            <div v-else class="ff-field">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAGS_FIELD_NAME') }}</span>
-              <span class="ff-field__value">{{ form.name || '—' }}</span>
-            </div>
 
-            <div class="ff-field">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_TAG') }}</span>
-              <select
+              <label v-if="canWrite" class="ff-field ff-field--full">
+                <span class="ff-field__label">Плановая дата удаления</span>
+                <input
+                  :value="form.removePlannedAt"
+                  type="date"
+                  class="ff-input ff-input--main"
+                  :disabled="isSaving || isDeleting"
+                  @input="updateTextField('removePlannedAt', $event)"
+                />
+              </label>
+              <div v-else class="ff-field ff-field--full">
+                <span class="ff-field__label">Плановая дата удаления</span>
+                <span class="ff-field__value">{{ removePlannedAtText }}</span>
+              </div>
+
+              <FeatureStrategiesEditor
                 v-if="canWrite"
-                :value="form.tagId"
-                :class="['ff-select', { 'is-invalid': fieldErrors.tagId.length > 0 }]"
                 :disabled="isSaving || isDeleting"
-                @change="updateTextField('tagId', $event)"
-              >
-                <option value="">{{ Loc('SHOLOKHOV_FEATUREFLAG_TAG_WITHOUT') }}</option>
-                <option v-for="tagItem in tags" :key="tagItem.id" :value="String(tagItem.id)">
-                  {{ tagItem.name }}
-                </option>
-              </select>
-              <span v-else class="ff-field__value">{{ selectedTagName }}</span>
-              <div v-if="fieldErrors.tagId.length" class="ff-field-errors">
-                <div v-for="(error, index) in fieldErrors.tagId" :key="`tagId-${index}-${error}`">
-                  {{ error }}
-                </div>
-              </div>
-            </div>
-
-            <label v-if="canWrite" class="ff-field ff-field--full">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_DESCRIPTION') }}</span>
-              <textarea
-                :value="form.description"
-                :class="['ff-textarea', 'ff-textarea--main', { 'is-invalid': fieldErrors.description.length > 0 }]"
-                rows="5"
-                :placeholder="Loc('SHOLOKHOV_FEATUREFLAG_DESCRIPTION_PLACEHOLDER')"
-                :aria-invalid="fieldErrors.description.length > 0 ? 'true' : 'false'"
-                @input="updateTextField('description', $event)"
-              ></textarea>
-              <div v-if="fieldErrors.description.length" class="ff-field-errors">
-                <div v-for="(error, index) in fieldErrors.description" :key="`description-${index}-${error}`">
-                  {{ error }}
-                </div>
-              </div>
-            </label>
-            <div v-else class="ff-field ff-field--full">
-              <span class="ff-field__label">{{ Loc('SHOLOKHOV_FEATUREFLAG_FIELD_DESCRIPTION') }}</span>
-              <span class="ff-field__value ff-field__value--multiline">{{ form.description || '—' }}</span>
-            </div>
-
-            <label v-if="canWrite" class="ff-field ff-field--full">
-              <span class="ff-field__label">Плановая дата удаления</span>
-              <input
-                :value="form.removePlannedAt"
-                type="date"
-                class="ff-input ff-input--main"
-                :disabled="isSaving || isDeleting"
-                @input="updateTextField('removePlannedAt', $event)"
+                :field-errors="fieldErrors"
+                :get-strategy-fields="getStrategyFields"
+                :has-strategy-types="hasStrategyTypes"
+                :strategies="form.strategies"
+                :strategy-types="strategyTypes"
+                @add="emit('addStrategy')"
+                @remove="emit('removeStrategy', $event)"
+                @change-type="(strategy, type) => emit('changeStrategyType', strategy, type)"
+                @field-change="(value, strategy, field) => emit('strategyFieldChange', value, strategy, field)"
               />
-            </label>
-            <div v-else class="ff-field ff-field--full">
-              <span class="ff-field__label">Плановая дата удаления</span>
-              <span class="ff-field__value">{{ removePlannedAtText }}</span>
+              <FeatureStrategiesReadonly
+                v-else
+                :get-strategy-fields="getStrategyFields"
+                :strategies="form.strategies"
+                :strategy-types="strategyTypes"
+              />
             </div>
 
-            <FeatureStrategiesEditor
-              v-if="canWrite"
-              :disabled="isSaving || isDeleting"
-              :field-errors="fieldErrors"
-              :get-strategy-fields="getStrategyFields"
-              :has-strategy-types="hasStrategyTypes"
-              :strategies="form.strategies"
-              :strategy-types="strategyTypes"
-              @add="emit('addStrategy')"
-              @remove="emit('removeStrategy', $event)"
-              @change-type="(strategy, type) => emit('changeStrategyType', strategy, type)"
-              @field-change="(value, strategy, field) => emit('strategyFieldChange', value, strategy, field)"
-            />
-            <FeatureStrategiesReadonly
-              v-else
-              :get-strategy-fields="getStrategyFields"
-              :strategies="form.strategies"
-              :strategy-types="strategyTypes"
-            />
+            <FeatureFlagMeta v-if="isEditMode" :meta="detailMeta" />
           </div>
-
-          <FeatureFlagMeta v-if="isEditMode" :meta="detailMeta" />
 
           <div v-if="canWrite" class="ff-actions">
             <div class="ff-actions__group">

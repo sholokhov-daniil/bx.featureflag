@@ -11,6 +11,7 @@ final readonly class ViewOptionsService
 {
     private const string VIEW_OPTIONS_CATEGORY = 'sholokhov.featureflag';
     private const string VIEW_OPTIONS_NAME = 'admin_list_view';
+    private const string DISPLAY_MODE_SPLIT = 'split';
     private const string DISPLAY_MODE_CARDS = 'cards';
     private const string DISPLAY_MODE_TABLE = 'table';
 
@@ -23,8 +24,8 @@ final readonly class ViewOptionsService
     {
         $stored = $this->options->get(self::VIEW_OPTIONS_CATEGORY, self::VIEW_OPTIONS_NAME);
         $displayMode = is_array($stored)
-            ? $this->normalizeDisplayMode((string)($stored['displayMode'] ?? '')) ?? self::DISPLAY_MODE_CARDS
-            : self::DISPLAY_MODE_CARDS;
+            ? $this->normalizeDisplayMode((string)($stored['displayMode'] ?? '')) ?? self::DISPLAY_MODE_SPLIT
+            : self::DISPLAY_MODE_SPLIT;
 
         return ['viewOptions' => ['displayMode' => $displayMode]];
     }
@@ -47,7 +48,7 @@ final readonly class ViewOptionsService
     private function normalizeDisplayMode(string $displayMode): ?string
     {
         return match ($displayMode) {
-            self::DISPLAY_MODE_CARDS, self::DISPLAY_MODE_TABLE => $displayMode,
+            self::DISPLAY_MODE_SPLIT, self::DISPLAY_MODE_CARDS, self::DISPLAY_MODE_TABLE => $displayMode,
             default => null,
         };
     }

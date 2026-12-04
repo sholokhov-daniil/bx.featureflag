@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sholokhov\Featureflag\Presentation\Http\Query;
 
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
+use Sholokhov\Featureflag\Domain\Entity\TagColor;
 use Sholokhov\Featureflag\Domain\Repository\TagRepositoryInterface;
 use Sholokhov\Featureflag\Domain\Repository\UserRepositoryInterface;
 use Sholokhov\Featureflag\Presentation\Http\Response\Feature\FeatureResponse;
@@ -46,7 +47,10 @@ final class FeatureFlagPresenter
 
         $tags = [];
         foreach ($this->tags->findByIds(array_values(array_unique($tagIds))) as $tag) {
-            $tags[$tag->getId()] = $tag->getName();
+            $tags[$tag->getId()] = [
+                'name' => $tag->getName(),
+                'color' => $tag->getColor(),
+            ];
         }
 
         $items = [];
@@ -58,7 +62,11 @@ final class FeatureFlagPresenter
                 : sprintf('[%d] %s', $userId, $user->displayName() ?: ($user->login ?: (string)$userId));
             $tagId = $feature->tagId;
             $items[] = FeatureResponse::fromEntity($feature)->toArray() + [
-                'tag' => $tagId === null ? null : ['id' => $tagId, 'name' => $tags[$tagId] ?? ''],
+                'tag' => $tagId === null ? null : [
+                    'id' => $tagId,
+                    'name' => $tags[$tagId]['name'] ?? '',
+                    'color' => $tags[$tagId]['color'] ?? TagColor::Gray->value,
+                ],
                 'createdAt' => $feature->dateCreate?->format('d.m.Y H:i:s') ?? '',
                 'updatedAt' => $feature->dateUpdate?->format('d.m.Y H:i:s') ?? '',
                 'createdBy' => [

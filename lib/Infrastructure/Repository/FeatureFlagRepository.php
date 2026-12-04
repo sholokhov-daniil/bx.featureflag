@@ -6,6 +6,7 @@ namespace Sholokhov\Featureflag\Infrastructure\Repository;
 
 use Bitrix\Main\DB\DuplicateEntryException;
 use Bitrix\Main\ORM\Data\DataManager;
+use Bitrix\Main\ORM\Fields\ExpressionField;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Sholokhov\Featureflag\Domain\Entity\FeatureFlag;
@@ -55,6 +56,36 @@ final class FeatureFlagRepository implements FeatureFlagRepositoryInterface, Log
     public function findByCode(string $code): ?FeatureFlag
     {
         return $this->findOne(new FeatureFlagCriteria(code: $code));
+    }
+
+    /** @return array<int, array{total: int, enabled: int}> */
+    public function usageCountsByTag(): array
+    {
+        $result = $this->dataManager::query()
+            ->setSelect([
+                FeatureTable::FIELD_TAG_ID,
+                new ExpressionField('TOTAL', 'COUNT(*)'),
+                new ExpressionField(
+                    'ENABLED',
+                    "SUM(CASE WHEN %s = 'Y' THEN 1 ELSE 0 END)",
+                    FeatureTable::FIELD_ENABLED,
+                ),
+            ])
+            ->whereNotNull(FeatureTable::FIELD_TAG_ID)
+            ->where(FeatureTable::FIELD_TAG_ID, '>', 0)
+            ->setGroup([FeatureTable::FIELD_TAG_ID])
+            ->exec();
+
+        $counts = [];
+        while ($row = $result->fetch()) {
+            $tagId = (int)$row[FeatureTable::FIELD_TAG_ID];
+            $counts[$tagId] = [
+                'total' => (int)$row['TOTAL'],
+                'enabled' => (int)$row['ENABLED'],
+            ];
+        }
+
+        return $counts;
     }
 
     public function deleteByCode(string $code): void

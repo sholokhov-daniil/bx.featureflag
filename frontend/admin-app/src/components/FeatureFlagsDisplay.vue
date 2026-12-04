@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { FeatureFlagItem, FeatureFlagsDisplayMode, StrategyTypeItem } from '@/types/featureFlag'
 import FeatureFlagsCards from './FeatureFlagsCards.vue'
+import FeatureFlagsSplit from './FeatureFlagsSplit.vue'
 import FeatureFlagsTable from './FeatureFlagsTable.vue'
 
 defineProps<{
@@ -18,12 +19,20 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <FeatureFlagsCards
-    v-if="mode === 'cards'"
+  <FeatureFlagsSplit
+    v-if="mode === 'split'"
     :can-write="canWrite"
     :flags="flags"
     :processing-codes="processingCodes"
     :strategy-types="strategyTypes"
+    @edit="emit('edit', $event)"
+    @toggle="(flag, value) => emit('toggle', flag, value)"
+  />
+  <FeatureFlagsCards
+    v-else-if="mode === 'cards'"
+    :can-write="canWrite"
+    :flags="flags"
+    :processing-codes="processingCodes"
     @edit="emit('edit', $event)"
     @toggle="(flag, value) => emit('toggle', flag, value)"
   />
@@ -33,7 +42,6 @@ const emit = defineEmits<{
     :can-write="canWrite"
     :flags="flags"
     :processing-codes="processingCodes"
-    :strategy-types="strategyTypes"
     @edit="emit('edit', $event)"
     @toggle="(flag, value) => emit('toggle', flag, value)"
   />

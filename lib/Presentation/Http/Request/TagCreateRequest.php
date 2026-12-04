@@ -20,6 +20,7 @@ final class TagCreateRequest
         #[NotEmpty(errorMessage: 'Не заполнено название тега')]
         #[Length(max: 255, errorMessage: 'Название тега не должно быть длиннее 255 символов')]
         public readonly string $name,
+        public readonly ?string $color = null,
     ) {
     }
 
@@ -33,6 +34,7 @@ final class TagCreateRequest
     {
         return new self(
             name: trim((string)$request->get('name')),
+            color: $request->get('color') !== null ? trim((string)$request->get('color')) : null,
         );
     }
 }

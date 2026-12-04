@@ -15,6 +15,7 @@ final class FeatureTagTable extends DataManager
     public const string FIELD_ID = 'ID';
     public const string FIELD_NAME = 'NAME';
     public const string FIELD_SORT = 'SORT';
+    public const string FIELD_COLOR = 'COLOR';
 
     /**
      * Возвращает имя таблицы тегов фича-флагов.
@@ -43,6 +44,10 @@ final class FeatureTagTable extends DataManager
                 ->configureUnique(),
             (new Fields\IntegerField(self::FIELD_SORT))
                 ->configureDefaultValue(500),
+            (new Fields\StringField(self::FIELD_COLOR))
+                ->configureRequired()
+                ->configureSize(7)
+                ->configureDefaultValue('#64748b'),
         ];
     }
 }
