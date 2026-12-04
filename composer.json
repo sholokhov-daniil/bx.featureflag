@@ -20,6 +20,8 @@
     "phpstan/phpstan": "^2.1"
   },
   "scripts": {
+    "migration:up": "@php tools/migration/run-migrations.php",
+    "migration:list": "@php tools/migration/list-pending-migrations.php",
     "test": "@php vendor/bin/phpunit --configuration tests/unit/phpunit.xml",
     "analyse": "@php vendor/bin/phpstan analyse --configuration=phpstan.neon.dist --no-progress --debug"
   }

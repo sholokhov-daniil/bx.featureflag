@@ -10,7 +10,7 @@ use Sholokhov\Featureflag\Presentation\Facade\FeatureInterface;
 /**
  * Точка входа в публичный PHP API, привязанная к контейнеру Битрикс.
  *
- * После подключения модуля экспортируется как Sholokhov\Featureflag\FeatureFactory.
+ * После подключения модуля экспортируется как Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory.
  * Возвращает сервис по контракту Presentation, не раскрывая его реализацию.
  * Сам сервис получает зависимости через конструктор и не использует локатор.
  */

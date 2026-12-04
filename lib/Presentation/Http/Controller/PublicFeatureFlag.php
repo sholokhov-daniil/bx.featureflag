@@ -7,7 +7,7 @@ namespace Sholokhov\Featureflag\Presentation\Http\Controller;
 
 use Bitrix\Main\Engine\Controller;
 use Bitrix\Main\Engine\ActionFilter\Authentication;
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 class PublicFeatureFlag extends Controller
 {

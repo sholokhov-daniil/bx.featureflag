@@ -2,6 +2,7 @@
 
 use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTable;
 use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\FeatureTagTable;
+use Sholokhov\Featureflag\Infrastructure\Persistence\Orm\MigrationHistoryTable;
 
 use Bitrix\Main\EventManager;
 use Bitrix\Main\Localization\Loc;
@@ -83,6 +84,11 @@ class sholokhov_featureflag extends CModule
         $tagTable = FeatureTagTable::getTableName();
         if ($connection->isTableExists($tagTable)) {
             $connection->dropTable($tagTable);
+        }
+
+        $migrationTable = MigrationHistoryTable::getTableName();
+        if ($connection->isTableExists($migrationTable)) {
+            $connection->dropTable($migrationTable);
         }
     }
 

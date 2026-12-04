@@ -13,7 +13,7 @@ use Throwable;
  * Публичный контракт для проверки доступности, регистрации и удаления фича-флагов.
  *
  * После подключения модуля через Bitrix\Main\Loader::includeModule('sholokhov.featureflag')
- * предоставляется фабрикой Sholokhov\Featureflag\FeatureFactory.
+ * предоставляется фабрикой Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory.
  * Конкретная реализация выбирается при регистрации сервисов модуля.
  *
  * Доступность определяется для текущего запроса: учитываются общее состояние флага,
@@ -25,7 +25,7 @@ use Throwable;
  * Пример использования после подключения ядра Битрикс:
  * ```php
  * use Bitrix\Main\Loader;
- * use Sholokhov\Featureflag\FeatureFactory;
+ * use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
  *
  * if (!Loader::includeModule('sholokhov.featureflag')) {
  *     throw new \RuntimeException('Модуль sholokhov.featureflag не установлен');
@@ -142,7 +142,7 @@ interface FeatureInterface
      * ```php
      * use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
      *
-     * $result = \Sholokhov\Featureflag\FeatureFactory::get()->register(new FeatureFlagData(
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory::get()->register(new FeatureFlagData(
      *     code: 'crm.application.v2',
      *     name: 'Новая карточка заявки',
      *     enabled: false,
@@ -177,7 +177,7 @@ interface FeatureInterface
      *
      * Пример после подключения модуля:
      * ```php
-     * $result = \Sholokhov\Featureflag\FeatureFactory::get()->unregister('crm.application.v2');
+     * $result = \Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory::get()->unregister('crm.application.v2');
      *
      * if (!$result->isSuccess()) {
      *     throw new \RuntimeException(implode('; ', $result->getErrorMessages()));

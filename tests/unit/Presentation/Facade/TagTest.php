@@ -16,7 +16,7 @@ use Sholokhov\Featureflag\Domain\Repository\FeatureFlagRepositoryInterface;
 use Sholokhov\Featureflag\Domain\Repository\TagRepositoryInterface;
 use Sholokhov\Featureflag\Presentation\Facade\Tag;
 use Sholokhov\Featureflag\Presentation\Facade\TagInterface;
-use Sholokhov\Featureflag\TagFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory;
 
 final class TagTest extends TestCase
 {

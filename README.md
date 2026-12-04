@@ -11,6 +11,7 @@
 ## Содержание
 
 - [Установка](#установка)
+- [Обновление модуля](#обновление-модуля)
 - [Управление через административную часть](#управление-через-административную-часть)
 - [Начало работы в PHP](#начало-работы-в-php)
 - [Параметры регистрации флага](#параметры-регистрации-флага)
@@ -36,6 +37,80 @@
 При установке создаются таблицы для флагов и тегов, копируются файлы административной страницы и JavaScript-расширений.
 
 Удаление модуля через Битрикс удаляет его таблицы вместе с сохранёнными флагами и тегами.
+
+## Обновление модуля
+
+Модуль обновляется вручную: нужно заменить его файлы, обновить файлы интерфейса на сайте и
+применить изменения базы данных. **Не удаляйте модуль через административную часть для
+обновления:** при удалении будут удалены сохранённые флаги и теги.
+
+Для обновления нужны доступ к файлам и командной строке сервера, а также PHP и Composer.
+Команды ниже выполняются в командной строке сервера сайта; если вы работаете с сайтом в
+Docker, выполняйте их в контейнере с PHP и файлами сайта. Если у вас нет такого доступа или
+вы не уверены в действиях, передайте эту инструкцию администратору сайта.
+
+1. **Создайте резервную копию сайта и базы данных.** Убедитесь, что её можно восстановить.
+   Если после обновления возникнет проблема, копия поможет вернуть сайт к прежнему состоянию.
+
+2. **Получите новую версию модуля.** Скачайте архив нужной версии из
+   [репозитория модуля](https://github.com/sholokhov-daniil/bx.featureflag) или получите её
+   у администратора. Ознакомьтесь с инструкциями к этой версии, если они прилагаются.
+
+3. **Обновите файлы модуля.** Распакуйте архив и скопируйте содержимое каталога модуля
+   в `/local/modules/sholokhov.featureflag` относительно корня сайта, подтвердив замену
+   существующих файлов. Копируйте содержимое, а не каталог архива целиком: внутри
+   `sholokhov.featureflag` должны находиться, например, `include.php`, `install/` и `migrations/`.
+   Сохраните локальные изменения, если они были внесены в файлы модуля: при замене они могут
+   быть перезаписаны.
+
+4. **Обновите файлы интерфейса сайта.** При установке модуль копирует часть файлов в другие
+   каталоги сайта. После замены файлов модуля скопируйте содержимое следующих каталогов с
+   заменой существующих файлов:
+
+   | Из каталога модуля | В каталог относительно корня сайта |
+   |---|---|
+   | `install/admin/` | `/bitrix/admin/` |
+   | `install/js/sholokhov/featureflag/` | `/local/js/sholokhov/featureflag/` |
+   | `install/images/sholokhov.featureflag/` | `/bitrix/images/sholokhov.featureflag/` |
+
+   Если целевого каталога нет, создайте его. Копируйте файлы с помощью привычного вам
+   файлового менеджера или попросите администратора сайта выполнить этот шаг.
+
+5. **Откройте каталог модуля в командной строке.** Из корня сайта выполните:
+
+   ```bash
+   cd local/modules/sholokhov.featureflag
+   ```
+
+   Если вы находитесь в другом каталоге, сначала перейдите в корень сайта. Это каталог,
+   в котором находятся папки `bitrix` и `local`.
+
+6. **Посмотрите, какие изменения базы ожидают применения:**
+
+   ```bash
+   composer migration:list
+   ```
+
+   Команда покажет список невыполненных миграций — файлов с описанием изменений базы.
+   Сама эта команда изменения не применяет. Сообщение «Все миграции выполнены» означает,
+   что ожидающих файлов нет.
+
+7. **Примените изменения базы:**
+
+   ```bash
+   composer migration:up
+   ```
+
+   Команда выполнит ожидающие миграции по порядку и выведет их названия. Уже выполненные
+   миграции повторно не запускаются. Если появилось сообщение об ошибке, выполнение
+   остановится: сохраните текст ошибки и обратитесь к администратору сайта. Часть предыдущих
+   миграций при этом могла уже выполниться.
+
+8. **Проверьте результат.** Снова выполните `composer migration:list`: ожидающих миграций
+   не должно остаться. Если список не пуст, не считайте обновление завершённым и обратитесь
+   к администратору — выполнение могло остановиться из-за условия одной из миграций.
+   Затем откройте страницу флагов в административной части и убедитесь, что она работает и
+   ваши флаги на месте.
 
 ## Управление через административную часть
 
@@ -82,7 +157,7 @@ if (!Loader::includeModule('sholokhov.featureflag')) {
 Если флаг `crm.application.v2` уже создан через административную часть, повторная регистрация не требуется.
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 $data = new FeatureFlagData(
@@ -115,7 +190,7 @@ echo $feature->code;
 Приложение обращается к флагу по тому же коду, который был указан при создании:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 if (FeatureFactory::get()->isEnabled('crm.application.v2')) {
     echo 'Доступна новая карточка заявки';
@@ -154,7 +229,7 @@ if (FeatureFactory::get()->isEnabled('crm.application.v2')) {
 `FeatureFactory::get()->unregister(string $code)` удаляет сохранённый флаг вместе с его настройками по уникальному коду. Метод можно использовать, например, при откате миграции, в которой флаг был зарегистрирован.
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 $result = FeatureFactory::get()->unregister('crm.application.v2');
 
@@ -177,9 +252,9 @@ echo $feature->code;
 После подключения модуля `TagFactory::get()` возвращает `TagInterface` для работы с тегами:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
-use Sholokhov\Featureflag\TagFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\TagFactory;
 
 $tags = TagFactory::get();
 $result = $tags->create('CRM');
@@ -235,7 +310,7 @@ if (!$result->isSuccess()) {
 `FeatureFactory::get()->when()` принимает код флага и два действия. Выполняется только действие, соответствующее результату проверки:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 
 FeatureFactory::get()->when(
     'crm.application.v2',
@@ -280,7 +355,7 @@ ID пользователя или группы — числовой идент�
 Следующий пример создаёт отдельный флаг `crm.application.v2.ip`:
 
 ```php
-use Sholokhov\Featureflag\FeatureFactory;
+use Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;
 use Sholokhov\Featureflag\Presentation\Input\FeatureFlagData;
 
 $data = new FeatureFlagData(
@@ -504,6 +579,7 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 | `lib/Presentation/Admin/` | Описания стратегий и их полей для административных форм |
 | `frontend/admin-app/` | Исходный код административного интерфейса |
 | `install/js/sholokhov/featureflag/api/` | Исходный код и сборка JavaScript API |
+| `migrations/` | Версионируемые изменения структуры и данных базы |
 | `tests/unit/` | Модульные тесты PHP |
 
 Сервисы модуля и встроенные стратегии подключаются в `.settings.php`. После загрузки модуля `FeatureFactory::get()` возвращает настроенный сервис по контракту `FeatureInterface`.
@@ -526,6 +602,56 @@ composer analyse
 `/var/www/html/local/modules/sholokhov.featureflag`. Самодельные классы Битрикса
 для тестов и анализа не требуются.
 
+### Миграции базы данных
+
+Миграции лежат в `migrations/`. Их можно запустить командой `composer migration:up` или из PHP-кода:
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationRunner;
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationHistoryStore;
+
+(new MigrationRunner(new MigrationHistoryStore()))->migrate();
+```
+
+Раннер создаёт таблицу `sholokhov_featureflag_migrations` при первом запуске. Он обрабатывает
+PHP-файлы по имени в порядке возрастания; новые имена начинаются с даты и миллисекунд `YmdHisv`,
+затем идут подчёркивание и название, например `20261204153000123_add_color_to_tags.php`.
+Раннер также принимает старый формат `YmdHis` для уже созданных миграций.
+Файл должен возвращать анонимный класс-наследник `Migration` с методами `shouldRun()`, `up()` и
+`down()`. Уже применённые файлы повторно не запускаются. Если `shouldRun()` возвращает `false`,
+раннер оставляет миграцию ожидающей и останавливается, чтобы не нарушить порядок.
+
+Вызов `rollback()` откатывает одну последнюю применённую миграцию и удаляет её запись из журнала.
+Файл миграции нельзя удалять или редактировать после применения: он нужен для отката.
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationRunner;
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationHistoryStore;
+
+(new MigrationRunner(new MigrationHistoryStore()))->rollback();
+```
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\Migration;
+
+return new class extends Migration {
+    public function shouldRun(): bool
+    {
+        return true;
+    }
+
+    public function up(): void
+    {
+        // Применить изменение схемы или данных.
+    }
+
+    public function down(): void
+    {
+        // Отменить изменение.
+    }
+};
+```
+
 ### Слои публичного PHP API
 
 Контракт `Presentation\Facade\FeatureInterface` и реализация `Presentation\Facade\Feature`
@@ -542,7 +668,7 @@ composer analyse
 свою реализацию фабрики без локатора. Прикладные сценарии выполняют операции,
 а `Feature` преобразует их результаты и ошибки в публичный контракт.
 Сам `Feature` не обращается к локатору. При подключении модуля `include.php` экспортирует
-короткие имена `Sholokhov\Featureflag\FeatureInterface` и `Sholokhov\Featureflag\FeatureFactory`
+короткие имена `Sholokhov\Featureflag\Presentation\Facade\FeatureInterface` и `Sholokhov\Featureflag\Infrastructure\DI\Factory\FeatureFactory;`
 через aliases. Они обозначают те же типы, не создавая отдельных реализаций.
 
 Domain содержит сущности, правила и доменные контракты; Application — прикладные сценарии
