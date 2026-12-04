@@ -42,6 +42,9 @@ interface FeatureFlagRepositoryInterface
      */
     public function findByCode(string $code): ?FeatureFlag;
 
+    /** @return array<int, array{total: int, enabled: int}> */
+    public function usageCountsByTag(): array;
+
     /**
      * Удаляет фича-флаг по его уникальному символьному коду.
      *

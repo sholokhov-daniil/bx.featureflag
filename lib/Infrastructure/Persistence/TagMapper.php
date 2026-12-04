@@ -39,7 +39,8 @@ final class TagMapper
         return new Tag(
             id: $entity->getId(),
             name: (string)$entity->get(FeatureTagTable::FIELD_NAME),
-            sort: (int)$entity->get(FeatureTagTable::FIELD_SORT)
+            sort: (int)$entity->get(FeatureTagTable::FIELD_SORT),
+            color: (string)$entity->get(FeatureTagTable::FIELD_COLOR),
         );
     }
 
@@ -61,6 +62,7 @@ final class TagMapper
         return [
             FeatureTagTable::FIELD_NAME => $tag->getName(),
             FeatureTagTable::FIELD_SORT => $tag->getSort(),
+            FeatureTagTable::FIELD_COLOR => $tag->getColor(),
         ];
     }
 }

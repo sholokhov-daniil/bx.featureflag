@@ -72,9 +72,14 @@ final class Tag extends Controller
     public function listAction(TagService $service): array
     {
         $tags = $service->list();
+        $usageCounts = $service->usageCounts();
 
         return ['items' => array_map(
-            static fn($tag): TagResponse => TagResponse::fromEntity($tag),
+            static function ($tag) use ($usageCounts): TagResponse {
+                $counts = $usageCounts[$tag->getId()] ?? ['total' => 0, 'enabled' => 0];
+
+                return TagResponse::fromEntity($tag, $counts['total'], $counts['enabled']);
+            },
             iterator_to_array($tags, false),
         )];
     }
@@ -87,7 +92,7 @@ final class Tag extends Controller
         }
 
         try {
-            return ['tag' => TagResponse::fromEntity($service->createNamed($request->name))];
+            return ['tag' => TagResponse::fromEntity($service->createNamed($request->name, $request->color))];
         } catch (Throwable $exception) {
             $this->addTagError($exception);
             return null;
@@ -102,7 +107,7 @@ final class Tag extends Controller
         }
 
         try {
-            return ['tag' => TagResponse::fromEntity($service->rename((int)$request->id, $request->name))];
+            return ['tag' => TagResponse::fromEntity($service->updateSettings((int)$request->id, $request->name, $request->color))];
         } catch (Throwable $exception) {
             $this->addTagError($exception);
             return null;

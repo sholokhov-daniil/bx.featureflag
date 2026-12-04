@@ -15,6 +15,7 @@ use InvalidArgumentException;
 final class Tag
 {
     private string $name;
+    private string $color;
     private int $sort;
     private int $id;
 
@@ -22,11 +23,13 @@ final class Tag
         string $name,
         int $sort = 500,
         int $id = 0,
+        string $color = '#64748b',
     )
     {
         $this->name = trim($name);
         $this->sort = $sort;
         $this->id = $id;
+        $this->color = TagColor::fromValue($color)->value;
         $this->assertValidName($name);
 
         if ($id < 0 || $sort < 0) {
@@ -47,6 +50,16 @@ final class Tag
     public function getId(): int
     {
         return $this->id;
+    }
+
+    public function getColor(): string
+    {
+        return $this->color;
+    }
+
+    public function recolor(string $color): void
+    {
+        $this->color = TagColor::fromValue($color)->value;
     }
 
     public function rename(string $name): void
