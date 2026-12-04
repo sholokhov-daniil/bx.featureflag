@@ -504,6 +504,7 @@ if (Loader::includeModule('sholokhov.featureflag')) {
 | `lib/Presentation/Admin/` | Описания стратегий и их полей для административных форм |
 | `frontend/admin-app/` | Исходный код административного интерфейса |
 | `install/js/sholokhov/featureflag/api/` | Исходный код и сборка JavaScript API |
+| `migrations/` | Версионируемые изменения структуры и данных базы |
 | `tests/unit/` | Модульные тесты PHP |
 
 Сервисы модуля и встроенные стратегии подключаются в `.settings.php`. После загрузки модуля `FeatureFactory::get()` возвращает настроенный сервис по контракту `FeatureInterface`.
@@ -525,6 +526,56 @@ composer analyse
 В текущем окружении запускайте их в контейнере `bitrix-test_php` из
 `/var/www/html/local/modules/sholokhov.featureflag`. Самодельные классы Битрикса
 для тестов и анализа не требуются.
+
+### Миграции базы данных
+
+Миграции лежат в `migrations/` и запускаются из кода обновления модуля:
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationRunner;
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationHistoryStore;
+
+(new MigrationRunner(new MigrationHistoryStore()))->migrate();
+```
+
+Раннер создаёт таблицу `sholokhov_featureflag_migrations` при первом запуске. Он обрабатывает
+PHP-файлы по имени в порядке возрастания; новые имена начинаются с даты и миллисекунд `YmdHisv`,
+затем идут подчёркивание и название, например `20261204153000123_add_color_to_tags.php`.
+Раннер также принимает старый формат `YmdHis` для уже созданных миграций.
+Файл должен возвращать анонимный класс-наследник `Migration` с методами `shouldRun()`, `up()` и
+`down()`. Уже применённые файлы повторно не запускаются. Если `shouldRun()` возвращает `false`,
+раннер оставляет миграцию ожидающей и останавливается, чтобы не нарушить порядок.
+
+Вызов `rollback()` откатывает одну последнюю применённую миграцию и удаляет её запись из журнала.
+Файл миграции нельзя удалять или редактировать после применения: он нужен для отката.
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationRunner;
+use Sholokhov\Featureflag\Infrastructure\Migration\MigrationHistoryStore;
+
+(new MigrationRunner(new MigrationHistoryStore()))->rollback();
+```
+
+```php
+use Sholokhov\Featureflag\Infrastructure\Migration\Migration;
+
+return new class extends Migration {
+    public function shouldRun(): bool
+    {
+        return true;
+    }
+
+    public function up(): void
+    {
+        // Применить изменение схемы или данных.
+    }
+
+    public function down(): void
+    {
+        // Отменить изменение.
+    }
+};
+```
 
 ### Слои публичного PHP API
 
